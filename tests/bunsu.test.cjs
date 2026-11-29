@@ -57,3 +57,22 @@ for (const name of ['fracSlots_', 'fracHtml_', 'ghostHtml_']) {
 const j = unit.gen(rand, 5);
 assert.equal(c.ghostHtml_(j), '<span class="frac"><span>' + j.ans['分子'] + '</span><span>' + j.ans['分母'] + '</span></span>');
 console.log('bunsu: 18000 questions, types, digit caps, comparisons and fraction ghost passed.');
+
+// 映す図（教師画面「ようご」の分数の図）：分母2〜12・分子1〜分母の全組、長さとかさの両方
+{
+  const sc = unit.showcase;
+  const items = sc.items('#35D0A5');
+  assert.equal(items.length, 77);
+  for (const it of items) {
+    assert.ok(it.n >= 1 && it.n <= it.d && it.d >= 2 && it.d <= 12);
+    for (const v of sc.views) {
+      const f = it.figs[v.key];
+      assert.match(f.svg, /^<svg [^>]*viewBox=/);
+      assert.ok(!/NaN|undefined/.test(f.svg), it.d + '/' + it.n + ' ' + v.key);
+      assert.ok(f.name.startsWith(it.d + '分の' + it.n) && f.yomi, f.name);
+    }
+    // テープの仕切りは 分母−1 本（＋上下の幅の線5本）
+    assert.equal((it.figs.tape.svg.match(/<line/g) || []).length, it.d - 1 + 3 + 3 + 1);
+  }
+  console.log('bunsu showcase: 77 fractions x tape/mass passed.');
+}

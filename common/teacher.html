@@ -228,6 +228,10 @@ table.heat{border-collapse:collapse;font-size:.8rem;min-width:100%}
 #termFig svg{width:100%;height:100%}
 #termName{font-size:clamp(2.4rem,12vmin,8rem);font-weight:800;min-height:1.6em;line-height:1.25}
 #termName rt{font-size:.32em;color:#C9D1E8;font-weight:700}
+.showfig{max-width:520px;margin:.6rem 0;background:#101728;border-radius:10px;padding:8px}
+.showfig svg{width:100%;height:auto;display:block}
+#showPick select{min-height:44px;font-size:1rem;margin-right:12px}
+#showViews label{margin-right:16px;font-size:1rem}
 
 /* ===== 協力プレイタブ =====
  * ステージは箱の中では16:9の枠、「全画面でうつす」で fixed に変わる（モニターうつし）。
@@ -638,6 +642,17 @@ details.cadv .pick{min-width:4.5rem}
     </div>
     <details class="help"><summary>投影中の操作</summary>
       <p>画面のタップ・スペース・→キーで「名前を出す → 次の図」と進みます。←で前の図、Escで終了。最後まで進むと出した回数が記録され、次回の既習の用語の選び方に使われます</p>
+    </details>
+  </div>
+  <div class="box" id="showBox" style="display:none">
+    <h2 id="showTitle"></h2>
+    <p class="lead" id="showLead"></p>
+    <div class="bar" id="showPick"></div>
+    <div class="bar" id="showViews"></div>
+    <div id="showFig" class="showfig"></div>
+    <div class="bar"><button class="bview" id="showGo" type="button">モニターに映す</button></div>
+    <details class="help"><summary>映している間の操作</summary>
+      <p>画面のタップ・スペース・Enterで名前を出す／隠す。↑↓で分子、←→で分母を1つずつ変える（名前は隠れる）。Escで終了</p>
     </details>
   </div>
   <div id="termStage" aria-live="polite">
@@ -1077,7 +1092,7 @@ function showPage(p){
   });
   if(p === 'ana' && !anaAsked){ anaAsked = true; loadAnalysis(false); }
   if(p === 'past' && !PAST.asked){ PAST.asked = true; loadPast(false); }
-  if(p === 'term' && !TERM.asked){ TERM.asked = true; termLoad(); }
+  if(p === 'term' && !TERM.asked){ TERM.asked = true; termLoad(); showLoad(); }
   // 床のプレビューは全般設定タブの中にある。隠れている間は枠の大きさが0なので、開いた時に描き直す
   if(p === 'set' && FP.on) fpDraw(FP.shown);
   if(p === 'coop'){ coopFit_(); coopTabShow_(); }
@@ -1813,6 +1828,81 @@ function termNext(){
   if(TERM.i + 1 >= TERM.seq.length) return termEnd(true);
   TERM.i++; termCard();
 }
+/* ---- 映す図（単元の UNIT.showcase）。選んだ組み合わせの図を映し、押すと名前 ---- */
+var SHOW = { sc: null, sel: {}, view: '', on: false, named: false };
+function showLoad(){
+  google.script.run.withSuccessHandler(function(sc){
+    if(!sc || !sc.items || !sc.items.length) return;
+    SHOW.sc = sc; SHOW.view = (sc.views[0] || {}).key || '';
+    $('showTitle').textContent = sc.title; $('showLead').textContent = sc.lead;
+    $('showViews').innerHTML = sc.views.map(function(v, i){
+      return '<label><input type="radio" name="showView" value="' + esc(v.key) + '"' + (i ? '' : ' checked') + '> ' + esc(v.label) + '</label>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=showView]'), function(r){
+      r.onchange = function(){ SHOW.view = r.value; showPaint(); };
+    });
+    sc.pick.forEach(function(k){ SHOW.sel[k.key] = sc.items[0][k.key]; });
+    $('showBox').style.display = '';
+    showPicks();
+  }).withFailureHandler(function(){}).getShowcase();
+}
+/* 前の軸で選んだ値と合う組み合わせだけを、次の軸の選択肢にする（分母を選ぶと分子は 1〜分母） */
+function showOptions(i){
+  var sc = SHOW.sc, seen = {}, out = [];
+  sc.items.forEach(function(it){
+    for(var j = 0; j < i; j++) if(it[sc.pick[j].key] !== SHOW.sel[sc.pick[j].key]) return;
+    var v = it[sc.pick[i].key]; if(!seen[v]){ seen[v] = 1; out.push(v); }
+  });
+  return out;
+}
+function showPicks(){
+  var sc = SHOW.sc;
+  $('showPick').innerHTML = sc.pick.map(function(k, i){
+    var opts = showOptions(i);
+    if(opts.indexOf(SHOW.sel[k.key]) < 0) SHOW.sel[k.key] = opts[0];
+    return '<label>' + esc(k.label) + ' <select data-si="' + i + '">' + opts.map(function(v){
+      return '<option value="' + esc(v) + '"' + (v === SHOW.sel[k.key] ? ' selected' : '') + '>' + esc(v) + '</option>';
+    }).join('') + '</select></label>';
+  }).join('');
+  Array.prototype.forEach.call($('showPick').querySelectorAll('select'), function(el){
+    el.onchange = function(){ var k = sc.pick[+el.dataset.si].key; SHOW.sel[k] = isNaN(+el.value) ? el.value : +el.value; showPicks(); };
+  });
+  showPaint();
+}
+function showItem(){
+  var sc = SHOW.sc;
+  return sc.items.filter(function(it){ return sc.pick.every(function(k){ return it[k.key] === SHOW.sel[k.key]; }); })[0];
+}
+function showPaint(){
+  var it = showItem(); if(!it) return;
+  var f = it.figs[SHOW.view] || {};
+  $('showFig').innerHTML = f.svg || '';
+  if(SHOW.on){
+    $('termFig').innerHTML = f.svg || '';
+    $('termProg').textContent = '';
+    $('termName').innerHTML = SHOW.named ? '<ruby>' + esc(f.name) + '<rt>' + esc(f.yomi) + '</rt></ruby>' : '';
+  }
+}
+/* 映している間に軸の値を1つずらす（i＝何番目の軸、d＝±1）。合う組み合わせの中で動く */
+function showStep(i, d){
+  var sc = SHOW.sc; if(!sc || !sc.pick[i]) return;
+  var opts = showOptions(i), k = sc.pick[i].key, j = opts.indexOf(SHOW.sel[k]) + d;
+  if(j < 0 || j >= opts.length) return;
+  SHOW.sel[k] = opts[j];
+  for(var m = i + 1; m < sc.pick.length; m++){ var o = showOptions(m), km = sc.pick[m].key; if(o.indexOf(SHOW.sel[km]) < 0) SHOW.sel[km] = o[o.length - 1]; }
+  SHOW.named = false; showPicks();
+}
+$('showGo').onclick = function(){
+  SHOW.on = true; SHOW.named = false; TERM.ph = 'show';
+  $('termStage').classList.add('on');
+  try { if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); } catch(e){}
+  showPaint();
+};
+function showEnd(){
+  SHOW.on = false; TERM.ph = '';
+  $('termStage').classList.remove('on');
+  try { if(document.fullscreenElement) document.exitFullscreen(); } catch(e){}
+}
 function termEnd(done){
   TERM.ph = 'end';
   if(done) google.script.run.withSuccessHandler(function(){ termLoad(); }).withFailureHandler(function(){}).termDone(Object.keys(TERM.shown));
@@ -1820,11 +1910,19 @@ function termEnd(done){
   try { if(document.fullscreenElement) document.exitFullscreen(); } catch(e){}
 }
 $('termStage').addEventListener('click', function(e){
+  if(SHOW.on){ if(e.target.id === 'termClose') return showEnd(); SHOW.named = !SHOW.named; return showPaint(); }
   if(e.target.id === 'termClose') return termEnd(false);
   if(TERM.ph !== 'end') termNext();
 });
 document.addEventListener('keydown', function(e){
   if(!$('termStage').classList.contains('on')) return;
+  if(SHOW.on){
+    if(e.key === 'Escape') return showEnd();
+    if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); SHOW.named = !SHOW.named; return showPaint(); }
+    var ax = { ArrowUp: [1, 1], ArrowDown: [1, -1], ArrowRight: [0, 1], ArrowLeft: [0, -1] }[e.key];
+    if(ax){ e.preventDefault(); showStep(ax[0], ax[1]); }
+    return;
+  }
   if(e.key === 'Escape') return termEnd(false);
   if(e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter'){ e.preventDefault(); termNext(); }
   if(e.key === 'ArrowLeft' && TERM.i > 0){ e.preventDefault(); TERM.i--; termCard(); }
