@@ -10,7 +10,9 @@ const ids = c.TERMS_.map(x => x.id);
 assert.equal(new Set(ids).size, ids.length, 'TERMS_ の id が重複');
 for (const x of c.TERMS_) {
   assert.ok(x.name && x.yomi && x.grade >= 1 && x.grade <= 6, x.id + ' の宣言');
-  const svg = x.fig(c.rng_(1), '#35D0A5');
+  const f0 = x.fig(c.rng_(1), '#35D0A5', 0);
+  const svg = typeof f0 === 'string' ? f0 : f0.svg;
+  if (typeof f0 !== 'string') assert.ok(f0.name && f0.yomi, x.id + ' の図ごとの名前');
   assert.match(svg, /^<svg [^>]*viewBox="0 0 400 300"/, x.id + ' の図');
   assert.ok(!/NaN|undefined/.test(svg), x.id + ' の図に NaN');
 }
@@ -29,6 +31,8 @@ assert.equal(d1.find(x => x.id === 'radius').n, 5);
 // 後ろの単元から見ると、台帳で前にある用語が既習。しばらく出していない順に TERM_PAST_N_ 個
 c.TERMS_.push({ id: 'zz', grade: 3, unit: 'zz', name: 'ぜっと', yomi: 'ぜっと', fig: () => '<svg viewBox="0 0 400 300"></svg>' });
 const seen = { circle: { n: 3, at: 50 }, center: { n: 3, at: 10 }, radius: { n: 3, at: 30 }, diameter: { n: 3, at: 20 }, sphere: { n: 3, at: 40 } };
+// 円と球より後の用語（分数など）は最近出したことにして、円と球の中の順だけを見る
+c.TERMS_.forEach((x, i) => { if (!seen[x.id] && x.id !== 'zz') seen[x.id] = { n: 1, at: 1000 + i }; });
 const d2 = c.termDeck_(['zz'], seen, 3, c.rng_(1));
 assert.deepEqual(d2.map(x => x.id), ['zz', 'center', 'diameter']);
 assert.deepEqual(d2.map(x => x.cur), [true, false, false]);
@@ -76,5 +80,21 @@ assert.equal(g.st, 'flat'); assert.equal(g.items.length, 0);
 g = J(c.gapsOf_({ A: 20 }, { A: 0 }, { 'A|a': 2, 'B|b': 3, 'C|c': 4 }, { D: { self: true, n: 9 } }, order));
 assert.equal(g.items.length, c.GAP_MAX_);
 assert.deepEqual(g.items.map(x => x.txt), ['c', 'b', 'a']);
+
+/* ---------- 分数の読み：図ごとに名前が変わる・テープと数直線が交互 ---------- */
+{
+  const b = loadUnit('bunsu');
+  const deck = b.termDeck_(b.UNIT.terms, {}, 3, b.rng_(5));
+  const yomi = deck.find(x => x.id === 'bunsuyomi');
+  assert.equal(yomi.names.length, yomi.figs.length);
+  yomi.names.forEach((nm, i) => {
+    const m = /^(\d)分の(\d)$/.exec(nm.name);
+    assert.ok(m && +m[2] < +m[1], nm.name);
+    const fig = yomi.figs[i];
+    assert.equal(/<rect/.test(fig), i % 2 === 0, 'テープと数直線が交互');
+    if (i % 2 === 0) assert.equal((fig.match(/<line/g) || []).length, +m[1] - 1, '仕切りの数＝分母−1');
+  });
+  assert.ok(!deck.find(x => x.id === 'bunbo').names, '名前が変わらない用語は names を持たない');
+}
 
 console.log('terms / gaps OK');
