@@ -3941,6 +3941,19 @@ function getTermDeck() {
   return { deck: termDeck_(UNIT.terms || [], termSeen_(), UNIT.grade, rng_(seed)), declared: (UNIT.terms || []).length };
 }
 
+/**
+ * 教師画面：単元が持つ「映す図」（UNIT.showcase）。分数なら、任意の分数を長さ（テープ）とかさ（ます）で映す。
+ * 共通画面は中身を知らない：選ぶ軸（pick）と見せ方（views）と、組み合わせごとの図（items）を受け取って並べるだけ。
+ * 図は単元が描く。学年の色は Core が渡す。宣言が無い単元は null（画面に区画を出さない）
+ */
+function getShowcase() {
+  if (!isTeacher_(email_())) throw new Error('権限がありません');
+  if (!UNIT.showcase || typeof UNIT.showcase.items !== 'function') return null;
+  var sc = UNIT.showcase;
+  return { title: sc.title || '', lead: sc.lead || '', pick: sc.pick || [], views: sc.views || [],
+           items: sc.items(GRADE_ACCENT_[UNIT.grade] || GRADE_ACCENT_[3]) };
+}
+
 /** 教師画面：最後まで映し終えた用語を記録する（既習の用語の出す順に使う） */
 function termDone(ids) {
   if (!isTeacher_(email_())) throw new Error('権限がありません');
