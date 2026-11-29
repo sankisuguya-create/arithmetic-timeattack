@@ -329,6 +329,12 @@ body.coopPast #coop:active{background:#E1E4E8}
 /* 分数の欄は下線が横線と重なるので、四方の枠で示す（いまの欄は枠の色、正答表示は赤） */
 .eq .frac .slot{min-width:1.3ch;min-height:1.05em;line-height:1.05;border:.06em solid #3A4260;border-radius:.12em;margin:.1em 0}
 .eq .frac>span:first-child:has(.slot){border-bottom-width:.07em;padding-bottom:.08em}
+/* 分数のある段は、字を基線ではなく中央でそろえる。基線でそろえると分数の基線（分子）に字が並び、分数が下にずれる。
+   中央でそろえると、分子と分母の高さが同じなので横線が字の中ほどに来る（分母側に横線の太さぶん下駄をはかせて上下を等しくする） */
+.eq .line:has(.frac),.eq.oneline:has(.frac){align-items:center}   /* oneline は .line を外して .eq が並べる */
+.eq .frac>span:last-child{border-top:.07em solid transparent}
+/* 片方だけが欄（1 = □/6）の時は、字の側に欄の枠と余白のぶん（上下 .24em。実測で合わせた）を足して上下の高さをそろえる */
+.eq .frac:has(.slot)>span:not(:has(.slot)){padding-top:.24em;padding-bottom:.24em}
 .eq .slot{color:var(--chalk);border-bottom:.08em solid #3A4260;min-width:2.2ch;
   display:inline-block;text-align:center;cursor:pointer}
 /* 目立たせる欄。色（--slotc）と下線の太さの2つで示す。
