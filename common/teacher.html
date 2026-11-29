@@ -1796,7 +1796,8 @@ function termCard(){
   var c = TERM.seq[TERM.i];
   TERM.ph = 'q';
   $('termProg').textContent = (TERM.i + 1) + ' / ' + TERM.seq.length;
-  $('termFig').innerHTML = c.figs[Math.floor(Math.random() * c.figs.length)];   // 向きを毎回変える
+  TERM.k = Math.floor(Math.random() * c.figs.length);
+  $('termFig').innerHTML = c.figs[TERM.k];   // 向きを毎回変える
   $('termName').innerHTML = '';
 }
 /* ② 押すと名前。もう一度押すと次の図 */
@@ -1804,7 +1805,8 @@ function termNext(){
   var c = TERM.seq[TERM.i];
   if(TERM.ph === 'q'){
     TERM.ph = 'a';
-    $('termName').innerHTML = '<ruby>' + esc(c.name) + '<rt>' + esc(c.yomi) + '</rt></ruby>';
+    var nm = (c.names && c.names[TERM.k]) || c;   // 図ごとに答えが変わる用語（分数の読み）は、その図の名前
+    $('termName').innerHTML = '<ruby>' + esc(nm.name) + '<rt>' + esc(nm.yomi) + '</rt></ruby>';
     return;
   }
   TERM.shown[c.id] = true;
