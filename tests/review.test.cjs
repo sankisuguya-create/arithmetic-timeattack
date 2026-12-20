@@ -50,6 +50,8 @@ all.Utilities = { getUuid: () => 'u' + String(++uuid).padStart(15, '0') };
 all.email_ = () => 'kid@x';
 all.child_ = () => ({ grade: 3, cls: '3-1' });
 all.lbWriteSession_ = (s, mail, p, items) => { written = items; return true; };
+let appended = [];
+all.appendReviewPractice_ = (mail, items) => { appended.push(items.length); };
 
 const it = all.reviewGenFromCtx_(all.rng_(3), 1, ctx);
 const sent = all.reviewPracticeItem_(it, 'kid@x');
@@ -98,3 +100,21 @@ console.log('ok 単元名は4文字まで');
   assert.equal(r.n, 30, '25%=30問で止まる');
 }
 console.log('ok 直近の成績');
+
+// むせいげんの記録はこのTAの review_practice に週ごとに足し、成績に入る
+{
+  const rows = [['week', 'mail', 'skill', 'n', 'ok'],
+    ['2026-12-14', 'kid@x', 'math/kuku/x2', 5, 4], ['2026-12-14', 'kid@x', 'math/kuku/x2', 3, 3],
+    ['2026-12-14', 'other@x', 'math/kuku/x2', 9, 0], ['2026-12-07', 'kid@x', 'math/length/B', 2, 1]];
+  const sheet = { getLastRow: () => rows.length, getRange: (r, c, n, m) => ({ getValues: () => rows.slice(r - 1, r - 1 + n).map(x => x.slice(c - 1, c - 1 + m)) }) };
+  all.ss_ = () => ({ getSheetByName: () => sheet });
+  const got = all.reviewPracticeRows_('kid@x').map(r => [r.w, r.sk, r.n, r.ok]).sort();
+  assert.equal(JSON.stringify(got), JSON.stringify([['2026-12-07', 'math/length/B', 2, 1], ['2026-12-14', 'math/kuku/x2', 8, 7]]), '自分の行だけを週・技能でまとめる');
+  assert.equal(all.rvWeekOf_(Date.UTC(2026, 11, 20, 3)), '2026-12-14', '日曜は前の月曜の週');
+  assert.equal(all.rvWeekOf_(Date.UTC(2026, 11, 20, 16)), '2026-12-21', '日本時間の月曜0時から次の週');
+  const st = all.reviewFactsFor_({ grade: 3, cls: '3-1' }, 'kid@x', { 'kuku:1': true });
+  assert.equal(st.totalAnswers, 10, 'むせいげんの分も問題数に入る');
+  const kuku = st.units.find(u => u.id === 'kuku');
+  assert.equal(kuku.n, 8);
+}
+console.log('ok むせいげんの記録が成績に入る');

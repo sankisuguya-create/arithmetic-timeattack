@@ -13,7 +13,7 @@ var SHEETS = {
   WCHILD: 'weak_child', WCLASS: 'weak_class',
   COOP: 'coop', COOPLOG: 'coop_log', COOPSAVE: 'coop_save',
   MISTAKES: 'mistakes', USED: 'used',
-  LEARNED: 'review_learned'
+  LEARNED: 'review_learned', RVPRAC: 'review_practice'
 };
 
 /**
@@ -4761,6 +4761,13 @@ function reviewFactsFor_(c, mail, learned) {
     }
   }
 
+  // むせいげん（練習）の分：学習BASEの集計には入らないので、このTAの review_practice から足す
+  reviewPracticeRows_(mail).forEach(function (r) {
+    out.totalAnswers += r.n;
+    out.totalOk += r.ok;
+    (weeks[r.sk] || (weeks[r.sk] = [])).push({ w: r.w, n: r.n, ok: r.ok });
+  });
+
   var agg = {};
   Object.keys(weeks).forEach(function (sk) { agg[sk] = reviewRecent_(weeks[sk]); });
 
@@ -4935,6 +4942,53 @@ function reviewQueueFromCtx_(seed, mode, n, rvCtx) {
   return out;
 }
 
+/* ---- むせいげんの記録（このTAだけ成績に入れる） ----
+ * 学習BASEの集計（facts）は練習を除くので、むせいげんの分はここに「週・児童・技能・問題数・一度で正答」を足して持つ。
+ * 送るたびに技能ごとにまとめた行を足すだけ（appendRow。同時に送っても行が混ざらない）。読む時に週でまとめる。
+ * 年度の切り替えでは消さない（成績は直近の分で判定するので、古い行は判定に効かない）。 */
+var RVPRAC_HEAD_ = ['week', 'mail', 'skill', 'n', 'ok'];
+
+/** その時刻が属する週の月曜（日本時間）'YYYY-MM-DD'。学習BASEの週と同じ区切り */
+function rvWeekOf_(ms) {
+  var d = new Date(ms + 9 * 3600000), back = (d.getUTCDay() + 6) % 7;
+  var m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - back * 86400000);
+  var p = function (x) { return (x < 10 ? '0' : '') + x; };
+  return m.getUTCFullYear() + '-' + p(m.getUTCMonth() + 1) + '-' + p(m.getUTCDate());
+}
+
+function appendReviewPractice_(mail, lbItems) {
+  var by = {};
+  lbItems.forEach(function (o) {
+    var a = by[o.skill] || (by[o.skill] = { n: 0, ok: 0 });
+    a.n++; if (o.ok) a.ok++;
+  });
+  var ss = ss_(), sh = ss.getSheetByName(SHEETS.RVPRAC);
+  if (!sh) {
+    sh = ss.insertSheet(SHEETS.RVPRAC);
+    sh.getRange(1, 1, 1, RVPRAC_HEAD_.length).setValues([RVPRAC_HEAD_]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  var w = rvWeekOf_(Date.now());
+  var rows = Object.keys(by).map(function (sk) { return [w, mail, sk, by[sk].n, by[sk].ok]; });
+  if (!rows.length) return;
+  var at = sh.getLastRow() + 1;
+  sh.getRange(at, 1, rows.length, RVPRAC_HEAD_.length).setNumberFormat('@').setValues(rows);
+}
+
+/** その児童のむせいげんの記録。[{ w, sk, n, ok }]（週・技能でまとめる） */
+function reviewPracticeRows_(mail) {
+  var sh = ss_().getSheetByName(SHEETS.RVPRAC);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, RVPRAC_HEAD_.length).getValues(), by = {};
+  for (var i = 0; i < v.length; i++) {
+    if (String(v[i][1]) !== mail) continue;
+    var k = String(v[i][0]) + '|' + String(v[i][2]);
+    var a = by[k] || (by[k] = { w: String(v[i][0]), sk: String(v[i][2]), n: 0, ok: 0 });
+    a.n += Number(v[i][3]) || 0; a.ok += Number(v[i][4]) || 0;
+  }
+  return Object.keys(by).map(function (k) { return by[k]; });
+}
+
 /** 学習BASEの集計は重いので、児童ごとに短くキャッシュする（起動・開始・練習で使い回す） */
 var RV_FACTS_TTL_ = 300;
 function reviewFactsCached_(c, mail, learned) {
@@ -5015,6 +5069,7 @@ function submitReviewPractice(mode, items) {
   keys.forEach(function (k) { if (k) cache.remove(k); });   // 同じ問題を2度記録しない
   if (!lbItems.length) return { ok: true, saved: 0 };
 
-  var w = lbWriteSession_({ mode: Number(mode) || 1 }, mail, true, lbItems);
-  return { ok: true, saved: w ? lbItems.length : 0 };
+  lbWriteSession_({ mode: Number(mode) || 1 }, mail, true, lbItems);
+  appendReviewPractice_(mail, lbItems);
+  return { ok: true, saved: lbItems.length };
 }

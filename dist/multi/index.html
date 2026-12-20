@@ -508,12 +508,25 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 .rv-head .rv-t{font-weight:800;font-size:.95rem;color:#1e293b}
 .rv-head .rv-sub{font-size:.76rem;color:var(--mute,#64748b)}
 .rv-note{font-size:.82rem;color:var(--mute,#64748b);padding:.3rem 0}
-.rv-box ruby,.rv-breakdown ruby{position:relative;display:inline-block;ruby-position:over}
+.rv-box ruby,.rv-breakdown ruby{position:relative;display:inline-block;ruby-position:over;line-height:1.2}
 /* ふりがなが漢字より長くても、漢字の字間を広げない（ふりがなは漢字の中央に重ねて出す） */
 .rv-box rt,.rv-breakdown rt{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:max(.55em,8.5px);font-weight:500;letter-spacing:0;white-space:nowrap;line-height:1.1}
 .rv-box,.rv-breakdown{line-height:1.9}
 /* 単元は横6の格子。押すと型ごとの結果を格子の下に出す */
 .rv-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem}
+/* 成績エリア（案A）：左＝見出し・凡例・押した単元の内訳、右＝横3の格子（はみ出す分は格子の中でスクロール） */
+.rv-split{display:grid;grid-template-columns:34% minmax(0,1fr);gap:.9rem;align-items:start}
+.rv-left{display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.rv-left .rv-head{flex-direction:column;align-items:flex-start;gap:0;margin:0;line-height:2.3}
+.rv-left .rv-legend{flex-direction:column;gap:0;margin:0;line-height:2.4}
+.rv-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;max-height:13.6rem;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.rv-grid3 .rv-cell{min-height:4.2rem;justify-content:center}
+.rv-detail{border:1px dashed var(--line,#e2e8f0);border-radius:10px;padding:.35rem .55rem;font-size:.76rem;line-height:2.4}
+.rv-detail .rv-dt{font-weight:800;font-size:.86rem}
+.rv-drow{display:flex;justify-content:space-between;align-items:center;gap:.4rem}
+.rv-drow .rv-sym{font-size:1rem}
+.rv-left .rv-legend>span,.rv-drow{padding-top:.7em;line-height:1.3}   /* 上にふりがなの場所を空ける */
+@media(max-width:560px){.rv-split{grid-template-columns:1fr}}
 .rv-cell{min-height:5.2rem;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:.25rem;padding:.4rem .25rem;border:1px solid var(--line,#e2e8f0);border-radius:10px;background:#fff;cursor:pointer;font:inherit;text-align:center;line-height:1.5}
 .rv-cell[aria-expanded="true"]{border-color:#334155;box-shadow:inset 0 0 0 1px #334155}
 .rv-uname{font-weight:700;font-size:.8rem;color:#1e293b;word-break:break-all;line-height:1.4}
@@ -859,30 +872,32 @@ function renderReviewStats_(){
     stt = RV_STATUS_SYM[stt] ? stt : 'upcoming';
     return '<span class="rv-sym ' + stt + '" role="img" aria-label="' + RV_STATUS_LBL[stt] + '">' + RV_STATUS_SYM[stt] + '</span>';
   }
-  html += '<div class="rv-legend">' + RV_STATUS_ORDER.map(function(k){
+  var legend = '<div class="rv-legend">' + RV_STATUS_ORDER.map(function(k){
     return '<span><span class="rv-sym ' + k + '" aria-hidden="true">' + RV_STATUS_SYM[k] + '</span>' + rvRuby_(RV_STATUS_LBL[k]) + '</span>';
   }).join('') + '</div>';
-  html += '<div class="rv-grid">' + units.map(function(u, idx){
-    return '<button type="button" class="rv-cell" data-rv-idx="' + idx + '" aria-expanded="false" aria-controls="rvTypes">' +
-      '<span class="rv-uname">' + esc(rvTitle_(u.title)) + '</span>' +
-      (u.acc == null ? '' : '<span class="rv-acc">' + u.acc + '%</span>') + badge(u.status) + '</button>';
-  }).join('') + '</div><div class="rv-types" id="rvTypes" hidden></div>';
+  // 最初に開く単元：△のうち先頭、無ければ先頭
+  var sel = 0;
+  for(var k = 0; k < units.length; k++){ if(units[k].status === 'weak'){ sel = k; break; } }
+  html = '<div class="rv-split"><div class="rv-left">' + html + legend + '<div class="rv-detail" id="rvDetail" aria-live="polite"></div></div>' +
+    '<div class="rv-grid3">' + units.map(function(u, idx){
+      return '<button type="button" class="rv-cell" data-rv-idx="' + idx + '" aria-expanded="false" aria-controls="rvDetail">' +
+        '<span class="rv-uname">' + esc(rvTitle_(u.title)) + '</span>' +
+        (u.acc == null ? '' : '<span class="rv-acc">' + u.acc + '%</span>') + badge(u.status) + '</button>';
+    }).join('') + '</div></div>';
   el.innerHTML = html;
-  var panel = $('rvTypes');
+  var panel = $('rvDetail');
+  function open(idx){
+    var u = units[idx];
+    el.querySelectorAll('.rv-cell').forEach(function(b){ b.setAttribute('aria-expanded', String(Number(b.getAttribute('data-rv-idx')) === idx)); });
+    panel.innerHTML = '<div class="rv-dt">' + esc(rvTitle_(u.title)) + '</div>' + ((u.types || []).map(function(tp){
+      return '<div class="rv-drow"><span>' + rvRuby_(tp.label) + '</span><span>' + badge(tp.status) +
+        (tp.acc == null ? '' : ' ' + tp.acc + '%') + '</span></div>';
+    }).join('') || rvRuby_('まだ 記録が ないよ'));
+  }
   el.querySelectorAll('.rv-cell').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var open = btn.getAttribute('aria-expanded') === 'true';
-      el.querySelectorAll('.rv-cell').forEach(function(b){ b.setAttribute('aria-expanded', 'false'); });
-      if(open){ panel.hidden = true; return; }
-      var u = units[Number(btn.getAttribute('data-rv-idx'))];
-      panel.innerHTML = (u.types || []).map(function(tp){
-        return '<span class="rv-tchip"><span>' + rvRuby_(tp.label) + '</span>' + badge(tp.status) +
-          (tp.acc == null ? '' : '<span class="rv-acc">' + tp.acc + '%</span>') + '</span>';
-      }).join('') || rvRuby_('まだ 記録が ないよ');
-      btn.setAttribute('aria-expanded', 'true');
-      panel.hidden = false;
-    });
+    btn.addEventListener('click', function(){ open(Number(btn.getAttribute('data-rv-idx'))); });
   });
+  open(sel);
 }
 
 var CFG = {limitSec:60, missLimit:3, guest:false, open:{}};
