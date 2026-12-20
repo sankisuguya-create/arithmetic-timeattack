@@ -80,7 +80,7 @@ var STAR_MAX = 99;                         // 個人内評価（自己ベスト�
  * 新しい応答を前提にするときに1ずつ上げる。画面側は同じ番号を WANT_VER として持ち、
  * 食い違いがあれば「貼り直し」を画面に出す（片方だけ古いまま動き続けるのを防ぐ）。
  */
-var ENGINE_VER = 10;   // 10 = 別記録版モード（modes[].pair）・図なし切り替え / 9 = 正答回数の図（unit.menuFigure・floor.tcm/gw） / 8 = 特殊枠・素数選択・順不同採点 / 7 = 筆算の並べ方（col） / 6 = 署名つき token（キャッシュが消えても採点できる） / 2 = 「遅い」を学年・型の分布との比較に（slowTk をやめ、型ごとに段階 b を返す） / 3 = 協力モード
+var ENGINE_VER = 11;   // 11 = 誤答で正答を見せる時に差し替える答えの図（figAns） / 10 = 別記録版モード（modes[].pair）・図なし切り替え / 9 = 正答回数の図（unit.menuFigure・floor.tcm/gw） / 8 = 特殊枠・素数選択・順不同採点 / 7 = 筆算の並べ方（col） / 6 = 署名つき token（キャッシュが消えても採点できる） / 2 = 「遅い」を学年・型の分布との比較に（slowTk をやめ、型ごとに段階 b を返す） / 3 = 協力モード
                       // 3 = 協力モード（boot/startSession が coop を返す。教師API coop*）
                       // 4 = coopPeek（児童画面の定期確認。開いたままの画面に印をすぐ出す）
                       // 5 = getPastYears（教師画面の過年度タブ）
@@ -1061,7 +1061,8 @@ function genQueue_(seed, mode, n) {
 /**
  * キュー項目（1問分の送信用の配列）の位置づけ。
  *   Q: 出題トークン, F: 欄, ANS: 答え（F の順）, RULER: まきじゃく,
- *   T: 問題型, DIAL: はかりの文字盤, ROWS: 並べ方, VEIL: 覆い, FIG: 図
+ *   T: 問題型, DIAL: はかりの文字盤, ROWS: 並べ方, VEIL: 覆い, FIG: 図,
+ *   FIGANS: 答えの図（誤答で正答を見せる間だけ FIG と差し替える。無い単元は null）
  *
  * 書き込みは packQueue_、読み取りは index.html の2箇所（begin/beginPractice）と
  * tests/divmod.test.cjs。同じ1問をオブジェクトで組み立てるのが
@@ -1069,7 +1070,7 @@ function genQueue_(seed, mode, n) {
  * 添字・キーを変えるときは両側を同じこの表で揃えること
  * （配列の並び自体は送信中データとの互換なので変えない）。
  */
-var QI_ = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9 };
+var QI_ = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9, FIGANS:10 };
 
 /**
  * 送信用に切り詰める（配列の並びは QI_）。
@@ -1091,6 +1092,7 @@ function packQueue_(q) {
     it[QI_.VEIL] = (x.veil == null ? null : x.veil);
     it[QI_.FIG] = x.fig || null;
     it[QI_.COL] = x.col ? 1 : 0;
+    it[QI_.FIGANS] = x.figAns || null;
     return it;
   });
 }
@@ -1268,7 +1270,7 @@ function nextPracticeItem(mode, type) {
     ans: it.f.map(function (k) { return it.ans[k]; }),
     ruler: it.ruler || null, t: it.t || null, dial: it.dial || null,
     rows: it.rows || null, veil: (it.veil == null ? null : it.veil),
-    fig: it.fig || null, col: it.col ? 1 : 0
+    fig: it.fig || null, col: it.col ? 1 : 0, figAns: it.figAns || null
   };
 }
 

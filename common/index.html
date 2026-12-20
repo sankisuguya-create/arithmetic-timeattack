@@ -685,7 +685,7 @@ var BOOTED = false;
    あえて手書きにする：スクリプレットで ENGINE_VER を埋めると稼働中の Core.gs の
    値が入り、応答の版と必ず一致して検知できなくなる。版を上げるときは
    Core.gs の ENGINE_VER と index.html・teacher.html の WANT_VER の3か所を一緒に上げる */
-var WANT_VER = 10;
+var WANT_VER = 11;
 /* 単位名 → 色。Unit.gs が決める（この画面は単位の名前を知らない） */
 var UNITS = {};
 /* 自動確定の桁数の「宣言」。boot() が Unit.gs から運んでくる。
@@ -715,7 +715,7 @@ var OPS = {'+':'+', '-':'−', '×':'×', '÷':'÷', '=':'='};
 /* キュー項目（サーバーが packQueue_ で組み立てる1問の配列）の位置づけ。
    写し元は common/Core.gs の QI_ — contract.test.cjs が一致を検査する。
    添字はここから引く（x[QI.F] のように）。配列の並び自体は変えない */
-var QI = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9 };
+var QI = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9, FIGANS:10 };
 
 var CFG = {limitSec:60, missLimit:3, guest:false, open:{}};
 var BEST = {}, MEDAL = {}, STARS = {}, PBEST = {};
@@ -3501,6 +3501,9 @@ function submit(){
         var answer = box && box.querySelector('[data-pick="' + q.ans[q.f[0]] + '"]');
         if(answer) answer.classList.add('pick-ans');
         if(box) box.classList.add('revealing');
+        // 答えの図（q.figAns）がある問題は、正答を見せる間だけ図を差し替える（例：2つの角を重ねた図）。
+        // 中身は単元が描く。共通画面は置き換えるだけで、次の問題の draw() で元の形に戻る
+        if(box && q.figAns){ box.innerHTML = q.figAns; box.classList.remove('revealing'); }
         $('footnote').textContent = 'こたえは これ';
       }else{
         q.f.forEach(function(u){ typed[u] = String(q.ans[u]); });
@@ -3780,7 +3783,7 @@ function pFetchOne_(){
       r.f.forEach(function(u, i){ a[u] = r.ans[i]; });
       // キュー項目の形は packQueue_（Core.gs の QI_）と同じ。こちらはキーで届く
       pBuf.push({q:r.q, f:r.f, ans:a, ruler:r.ruler||null, t:r.t||null, dial:r.dial||null,
-                 rows:r.rows||null, veil:(r.veil == null ? null : r.veil), fig:r.fig||null, col:!!r.col});
+                 rows:r.rows||null, veil:(r.veil == null ? null : r.veil), fig:r.fig||null, col:!!r.col, figAns:r.figAns||null});
       pDiag_('れんしゅうの 1もんの おうふく ' + (Date.now() - t0) + 'ms');
     }else{ pFail++; }
   }).withFailureHandler(function(){ if(gen !== pGen) return; pFetching = Math.max(0, pFetching - 1); pFail++; })
@@ -3845,7 +3848,7 @@ function beginPractice(timed){
         x[QI.F].forEach(function(u, i){ a[u] = x[QI.ANS][i]; });
         return {q:x[QI.Q], f:x[QI.F], ans:a, ruler:x[QI.RULER]||null, t:x[QI.T]||null, dial:x[QI.DIAL]||null,
                 rows:x[QI.ROWS]||null, veil:(x[QI.VEIL] == null ? null : x[QI.VEIL]), fig:x[QI.FIG]||null,
-                col:!!x[QI.COL]};
+                col:!!x[QI.COL], figAns:x[QI.FIGANS]||null};
       });
       qi = 0; clearTyped(); ready = true;
       if(r.coop) COOP = r.coop;                    // 開いたまま協力モードが始まっても、次の本番で印が出る
@@ -3937,7 +3940,7 @@ function begin(m){
         x[QI.F].forEach(function(u, i){ a[u] = x[QI.ANS][i]; });
         return {q:x[QI.Q], f:x[QI.F], ans:a, ruler:x[QI.RULER]||null, t:x[QI.T]||null, dial:x[QI.DIAL]||null,
                 rows:x[QI.ROWS]||null, veil:(x[QI.VEIL] == null ? null : x[QI.VEIL]), fig:x[QI.FIG]||null,
-                col:!!x[QI.COL]};
+                col:!!x[QI.COL], figAns:x[QI.FIGANS]||null};
       });
       ready = true; clearTyped();
       if(r.coop){ COOP = r.coop; coopBadge_(); }

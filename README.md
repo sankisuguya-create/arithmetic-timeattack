@@ -42,6 +42,7 @@ Google Workspace for Education と Chromebook での運用を前提にしてい�
 | `apps/grade3/kakehissan` | かけ算の筆算(1けた)（何十・何百×1けた、2けた×1けた くりあがり別、3けた×1けた・空位。答えは右から／左から打つを児童が選ぶ） | 3年 |
 | `apps/grade3/bunsu` | 分数（単位分数のいくつ分、1と分数、数直線、大小、同分母の加減。分数の答えは分母→分子の順に打つ） | 3年 |
 | `apps/grade3/bai` | 何倍でしょう（もとにする大きさ、テープ図・関係図、式の選択、第1〜第3用法、倍の倍） | 3年 |
+| `apps/grade3/sankaku` | 三角形（二等辺三角形・正三角形の見分け、角くらべ、直角さがし、いちばん大きい／小さい角、二等辺三角形の等しい角。全部タップ） | 3年 |
 | `apps/grade5/volume` | 体積（積み木、公式と逆算、m³・cm³・L・mL、複合図形、容積） | 5年 |
 
 ## 構成
@@ -62,6 +63,7 @@ apps/
     circle/Unit.gs   円と球の出題定義（図は単元が SVG で描く。詳細: apps/grade3/circle/README.md）
     kakehissan/Unit.gs かけ算の筆算(1けた)の出題定義
     bai/Unit.gs      何倍でしょうの出題定義（詳細: apps/grade3/bai/README.md）
+    sankaku/Unit.gs  三角形の出題定義（誤答で重ねた図を見せる figAns を使う。詳細: apps/grade3/sankaku/README.md）
   grade5/
     volume/Unit.gs   体積の出題定義（詳細: apps/grade5/volume/README.md）
   hub/           ハブ（Code.gs / links.html / teacher.html / Analysis.gs / analysis.html / Archive.gs）
