@@ -508,25 +508,28 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 .rv-head .rv-t{font-weight:800;font-size:.95rem;color:#1e293b}
 .rv-head .rv-sub{font-size:.76rem;color:var(--mute,#64748b)}
 .rv-note{font-size:.82rem;color:var(--mute,#64748b);padding:.3rem 0}
-.rv-list{display:flex;flex-direction:column;gap:.35rem;max-height:220px;overflow-y:auto}
-.rv-unit{border:1px solid var(--line,#e2e8f0);border-radius:10px;background:#fff;overflow:hidden}
-.rv-unit-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.48rem .7rem;border:0;background:transparent;cursor:pointer;font:inherit;text-align:left}
-.rv-unit-btn:hover{background:#f8fafc}
-.rv-uname{font-weight:700;font-size:.86rem;color:#1e293b;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rv-acc{font-size:.74rem;color:var(--mute,#94a3b8);min-width:2.6rem;text-align:right}
-.rv-badge{font-size:.72rem;font-weight:700;padding:.14rem .5rem;border-radius:999px;white-space:nowrap}
+.rv-box ruby,.rv-breakdown ruby{position:relative;display:inline-block;ruby-position:over}
+/* ふりがなが漢字より長くても、漢字の字間を広げない（ふりがなは漢字の中央に重ねて出す） */
+.rv-box rt,.rv-breakdown rt{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:max(.55em,8.5px);font-weight:500;letter-spacing:0;white-space:nowrap;line-height:1.1}
+.rv-box,.rv-breakdown{line-height:1.9}
+/* 単元は横6の格子。押すと型ごとの結果を格子の下に出す */
+.rv-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem}
+.rv-cell{min-height:5.2rem;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:.25rem;padding:.4rem .25rem;border:1px solid var(--line,#e2e8f0);border-radius:10px;background:#fff;cursor:pointer;font:inherit;text-align:center;line-height:1.5}
+.rv-cell[aria-expanded="true"]{border-color:#334155;box-shadow:inset 0 0 0 1px #334155}
+.rv-uname{font-weight:700;font-size:.8rem;color:#1e293b;word-break:break-all;line-height:2.2}
+.rv-acc{font-size:.72rem;color:var(--mute,#64748b)}
+.rv-badge{font-size:.7rem;font-weight:700;padding:.1rem .4rem;border-radius:999px;white-space:nowrap;line-height:1.6}
 .rv-badge.good{background:#dcfce7;color:#166534}
 .rv-badge.weak{background:#fee2e2;color:#b91c1c}
 .rv-badge.learning{background:#fef3c7;color:#92400e}
 .rv-badge.upcoming{background:#f1f5f9;color:#475569}
 .rv-types[hidden]{display:none}
-.rv-types{padding:.3rem .7rem .55rem;border-top:1px dashed var(--line,#e2e8f0);display:flex;flex-wrap:wrap;gap:.35rem}
+.rv-types{margin-top:.5rem;padding:.45rem .55rem;border:1px dashed var(--line,#e2e8f0);border-radius:10px;display:flex;flex-wrap:wrap;gap:.35rem;line-height:1.7}
 .rv-tchip{display:inline-flex;align-items:center;gap:.3rem;font-size:.74rem;padding:.18rem .45rem;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0}
-.rv-tchip .rv-acc{min-width:auto}
-.rv-breakdown{width:min(460px,92vw);margin:.8rem auto 0;background:rgba(255,255,255,.9);border:1.5px solid var(--line,#e2e8f0);border-radius:14px;padding:.65rem .85rem;text-align:left}
+.rv-breakdown{width:min(680px,94vw);margin:.8rem auto 0;background:rgba(255,255,255,.9);border:1.5px solid var(--line,#e2e8f0);border-radius:14px;padding:.65rem .85rem;text-align:left}
 .rv-breakdown .rv-bt{font-weight:800;font-size:.84rem;color:#334155;margin-bottom:.4rem}
-.rv-brow{display:flex;align-items:center;justify-content:space-between;font-size:.84rem;padding:.2rem 0;border-bottom:1px dashed #e2e8f0}
-.rv-brow:last-child{border-bottom:0}
+.rv-bcell{cursor:default;min-height:4.2rem}
+.rv-bnum{font-size:.84rem;color:#1e293b}
 </style>
 </head>
 <body>
@@ -744,7 +747,35 @@ var OPS = {'+':'+', '-':'−', '×':'×', '÷':'÷', '=':'='};
    添字はここから引く（x[QI.F] のように）。配列の並び自体は変えない */
 var QI = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9, META:10 };
 var IS_REVIEW = false, RV_READY = true, RV_STATS = null, RV_LEARNED_N = 0, rvSessMap = {}, rvPracBuf = [];
-var RV_STATUS_LBL = { good: 'とくい', weak: 'もっとれんしゅう', learning: 'れんしゅう中', upcoming: 'これから' };
+/* 児童画面の語は漢字にふりがなを付ける。[漢字, よみ] の並びは長い語から当てる。
+   単元名・型の名前は Unit.gs にふりがなが無いので、ここの辞書で付ける（辞書に無い漢字はそのまま出る） */
+var RV_RUBY = [
+  ['単位分数','たんいぶんすう'],['練習中','れんしゅうちゅう'],['数直線','すうちょくせん'],['関係図','かんけいず'],['同分母','どうぶんぼ'],['九九表','くくひょう'],
+  ['何倍','なんばい'],['何十','なんじゅう'],['何百','なんびゃく'],['一兆','いっちょう'],['一万','いちまん'],['一億','いちおく'],
+  ['十分','じゅうぶん'],['百分','ひゃくぶん'],['分数','ぶんすう'],['小数','しょうすう'],['大小','だいしょう'],['中心','ちゅうしん'],
+  ['半径','はんけい'],['直径','ちょっけい'],['筆算','ひっさん'],['空位','くうい'],['以内','いない'],['等分','とうぶん'],['包含','ほうがん'],
+  ['九九','くく'],['自分','じぶん'],['学習','がくしゅう'],['結果','けっか'],['全部','ぜんぶ'],['得意','とくい'],['練習','れんしゅう'],
+  ['先生','せんせい'],['単元','たんげん'],['記録','きろく'],['問題','もんだい'],['復習','ふくしゅう'],['今回','こんかい'],
+  ['倍','ばい'],['第','だい'],['量','りょう'],['数','かず'],['万','まん'],['残','のこ'],['億','おく'],['兆','ちょう'],['位','くらい'],
+  ['千','せん'],['百','ひゃく'],['十','じゅう'],['一','いち'],['分','ぶん'],['何','なん'],['算','ざん'],['円','えん'],['球','きゅう'],
+  ['切','き'],['口','くち'],['後','ご'],['正','ただ'],['式','しき'],['回','かい'],['段','だん'],['長','なが'],['超','ちょう'],
+  ['大','おお'],['中','ちゅう'],['別','べつ'],['習','なら'],['決','き'],['少','すく'],['伝','つた'],['問','もん'],['年','ねん']
+];
+/** 文字列をエスケープし、辞書の漢字にふりがなを付けた HTML にする */
+function rvRuby_(t){
+  var s = String(t == null ? '' : t), out = '', i = 0;
+  outer: while(i < s.length){
+    for(var k = 0; k < RV_RUBY.length; k++){
+      var w = RV_RUBY[k][0];
+      if(s.substr(i, w.length) === w){ out += '<ruby>' + esc(w) + '<rt>' + esc(RV_RUBY[k][1]) + '</rt></ruby>'; i += w.length; continue outer; }
+    }
+    out += esc(s.charAt(i)); i++;
+  }
+  return out;
+}
+var RV_STATUS_LBL = { good: '得意', weak: 'もっと練習', learning: '練習中', upcoming: 'これから' };
+/** 同じ学年の単元しか並ばないので、頭の「3ねん」などは落とす */
+function rvTitle_(t){ return String(t || '').replace(/^\s*\d+\s*(ねん|年)\s*/, ''); }
 
 function applyQuestionMeta_(q){
   if(!IS_REVIEW || !q || !q.meta) return;
@@ -770,10 +801,11 @@ function renderRvBreakdown_(){
   var keys = Object.keys(rvSessMap);
   if(!IS_REVIEW || !keys.length){ el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
-  el.innerHTML = '<div class="rv-bt">こんかいの たんげんべつ</div>' + keys.map(function(k){
+  el.innerHTML = '<div class="rv-bt">' + rvRuby_('今回の 単元別') + '</div><div class="rv-grid">' + keys.map(function(k){
     var r = rvSessMap[k];
-    return '<div class="rv-brow"><span>' + esc(r.title) + '</span><span><b>' + r.ok + '</b> / ' + r.n + ' もん</span></div>';
-  }).join('');
+    return '<div class="rv-cell rv-bcell"><span class="rv-uname">' + rvRuby_(rvTitle_(r.title)) + '</span>' +
+      '<span class="rv-bnum"><b>' + r.ok + '</b> / ' + r.n + ' ' + rvRuby_('問') + '</span></div>';
+  }).join('') + '</div>';
 }
 function rvPracPush_(q, hit, firstTry, tk){
   if(!IS_REVIEW || !practice || pRecorded || !q || !q.meta || !SRV || CFG.guest) return;
@@ -799,47 +831,43 @@ function renderReviewStats_(){
   if(!IS_REVIEW){ el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
   var st = RV_STATS;
+  var head = '<div class="rv-head"><span class="rv-t">' + rvRuby_('自分の 学習の 結果') + '</span>';
   if(!RV_READY){
-    el.innerHTML = '<div class="rv-note">この ページでは ふくしゅうが できません。せんせいに つたえてね。</div>';
+    el.innerHTML = '<div class="rv-note">' + rvRuby_('この ページでは 復習が できません。先生に 伝えてね。') + '</div>';
     return;
   }
   if(!RV_LEARNED_N){
-    el.innerHTML = '<div class="rv-head"><span class="rv-t">じぶんの がくしゅうけっか</span></div>' +
-      '<div class="rv-note">せんせいが まだ きしゅうたんげんを せってい していません。</div>';
+    el.innerHTML = head + '</div><div class="rv-note">' + rvRuby_('先生が まだ 習った 単元を 決めて いません。') + '</div>';
     return;
   }
   var units = (st && st.units) || [];
   var total = (st && st.totalAnswers) || 0;
-  var html = '<div class="rv-head"><span class="rv-t">じぶんの がくしゅうけっか</span>' +
-    '<span class="rv-sub">これまでの ぜんぶ：' + total + ' もん</span></div>';
+  var html = head + '<span class="rv-sub">' + rvRuby_('これまでの 全部：') + total + ' ' + rvRuby_('問') + '</span></div>';
   if(!units.length){
-    html += '<div class="rv-note">まだ きろくが すくないよ。もんだいに ちょうせん しよう！</div>';
-  }else{
-    html += '<div class="rv-list">' + units.map(function(u, idx){
-      var lbl = RV_STATUS_LBL[u.status] || 'これから';
-      var accTxt = (u.acc == null) ? '' : (u.acc + '%');
-      var tHtml = (u.types || []).map(function(tp){
-        var tl = RV_STATUS_LBL[tp.status] || 'これから';
-        var ta = (tp.acc == null) ? '' : (tp.acc + '%');
-        return '<span class="rv-tchip"><span>' + esc(tp.label) + '</span>' +
-          '<span class="rv-badge ' + tp.status + '">' + tl + '</span>' +
-          (ta ? '<span class="rv-acc">' + ta + '</span>' : '') + '</span>';
-      }).join('');
-      return '<div class="rv-unit">' +
-        '<button type="button" class="rv-unit-btn" data-rv-idx="' + idx + '">' +
-        '<span class="rv-uname">' + esc(u.title) + '</span>' +
-        (accTxt ? '<span class="rv-acc">' + accTxt + '</span>' : '') +
-        '<span class="rv-badge ' + u.status + '">' + lbl + '</span>' +
-        '</button>' +
-        '<div class="rv-types" id="rvT_' + idx + '" hidden>' + tHtml + '</div>' +
-        '</div>';
-    }).join('') + '</div>';
+    html += '<div class="rv-note">' + rvRuby_('まだ 記録が 少ないよ。問題に ちょうせん しよう！') + '</div>';
+    el.innerHTML = html;
+    return;
   }
+  function badge(stt){ return '<span class="rv-badge ' + stt + '">' + rvRuby_(RV_STATUS_LBL[stt] || 'これから') + '</span>'; }
+  html += '<div class="rv-grid">' + units.map(function(u, idx){
+    return '<button type="button" class="rv-cell" data-rv-idx="' + idx + '" aria-expanded="false" aria-controls="rvTypes">' +
+      '<span class="rv-uname">' + rvRuby_(rvTitle_(u.title)) + '</span>' +
+      (u.acc == null ? '' : '<span class="rv-acc">' + u.acc + '%</span>') + badge(u.status) + '</button>';
+  }).join('') + '</div><div class="rv-types" id="rvTypes" hidden></div>';
   el.innerHTML = html;
-  el.querySelectorAll('.rv-unit-btn').forEach(function(btn){
+  var panel = $('rvTypes');
+  el.querySelectorAll('.rv-cell').forEach(function(btn){
     btn.addEventListener('click', function(){
-      var tEl = $('rvT_' + btn.getAttribute('data-rv-idx'));
-      if(tEl) tEl.hidden = !tEl.hidden;
+      var open = btn.getAttribute('aria-expanded') === 'true';
+      el.querySelectorAll('.rv-cell').forEach(function(b){ b.setAttribute('aria-expanded', 'false'); });
+      if(open){ panel.hidden = true; return; }
+      var u = units[Number(btn.getAttribute('data-rv-idx'))];
+      panel.innerHTML = (u.types || []).map(function(tp){
+        return '<span class="rv-tchip"><span>' + rvRuby_(tp.label) + '</span>' + badge(tp.status) +
+          (tp.acc == null ? '' : '<span class="rv-acc">' + tp.acc + '%</span>') + '</span>';
+      }).join('') || rvRuby_('まだ 記録が ないよ');
+      btn.setAttribute('aria-expanded', 'true');
+      panel.hidden = false;
     });
   });
 }

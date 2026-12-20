@@ -10,7 +10,8 @@ var UNIT_DEFS = UNIT_DEFS || {};
 UNIT_DEFS['review3'] = {
   id: 'review3',
   grade: 3,
-  title: '3ねん ふくしゅう タイムアタック！',
+  title: '3年 復習 タイムアタック！',
+  titleRuby: ['3', ['年', 'ねん'], ' ', ['復習', 'ふくしゅう']],
   teacherTitle: '3年 復習TA 設定・分析',
   isReview: true,
   totalFloor: true,
