@@ -6,6 +6,7 @@ UNIT_DEFS['bignum'] = {
   id: 'bignum',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '大きな数 タイムアタック！',
+  shortTitle: '大きな数',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '大きな数 設定・分析',
   units: { '万': '#F1B1E4', '億': '#8A6CE5', '兆': '', 'こ': '' },
   modes: [

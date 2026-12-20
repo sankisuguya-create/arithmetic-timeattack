@@ -12,7 +12,8 @@ var SHEETS = {
   LOG: 'log', DAILY: 'daily', SUMMARY: 'summary',
   WCHILD: 'weak_child', WCLASS: 'weak_class',
   COOP: 'coop', COOPLOG: 'coop_log', COOPSAVE: 'coop_save',
-  MISTAKES: 'mistakes', USED: 'used'
+  MISTAKES: 'mistakes', USED: 'used',
+  LEARNED: 'review_learned'
 };
 
 /**
@@ -393,7 +394,10 @@ function lbSkill_(t) { return 'math/' + UNIT.id + '/' + t; }
  */
 function lbItem_(it, qq, hist, hit, firstTry) {
   var last = hist.length ? hist[hist.length - 1] : null, tk = Number(it.tk) || 0;
-  var o = { i: Number(it.i), q: String(qq.tag), t: String(qq.t), a: last ? last.join('/') : '', tries: hist.length, hit: !!hit, ok: !!firstTry, skill: lbSkill_(qq.t) };
+  var meta = qq.meta || null;
+  var skill = (meta && meta.srcUnit && meta.origT) ? ('math/' + meta.srcUnit + '/' + meta.origT) : lbSkill_(qq.t);
+  var t = (meta && meta.origT) ? String(meta.origT) : String(qq.t);
+  var o = { i: Number(it.i), q: String(qq.tag), t: t, a: last ? last.join('/') : '', tries: hist.length, hit: !!hit, ok: !!firstTry, skill: skill };
   if (firstTry && tk > 0) o.first = tk;
   return o;
 }
@@ -457,6 +461,7 @@ function tamathCatalog_() {
   var skills = [];
   unitIds_().forEach(function (id) {
     var u = UNIT_DEFS[id], types = u.types || {};
+    if (u.isReview) return;
     Object.keys(types).forEach(function (t) {
       var sk = { key: 'math/' + id + '/' + t, label: (u.title ? String(u.title).replace(/\s*タイムアタック.*$/, '') + '：' : '') + String(types[t]), grade: Number(u.grade) || 0 };
       if (u.mastery) sk.mastery = u.mastery;
@@ -1069,7 +1074,7 @@ function genQueue_(seed, mode, n) {
  * 添字・キーを変えるときは両側を同じこの表で揃えること
  * （配列の並び自体は送信中データとの互換なので変えない）。
  */
-var QI_ = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9 };
+var QI_ = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9, META:10 };
 
 /**
  * 送信用に切り詰める（配列の並びは QI_）。
@@ -1091,6 +1096,7 @@ function packQueue_(q) {
     it[QI_.VEIL] = (x.veil == null ? null : x.veil);
     it[QI_.FIG] = x.fig || null;
     it[QI_.COL] = x.col ? 1 : 0;
+    it[QI_.META] = x.meta || null;
     return it;
   });
 }
@@ -1178,6 +1184,12 @@ function boot() {
 
   // 教師が児童画面から教師画面へ移れるようにする。
   // 児童のアカウントではこの2つが入らないので、リンク自体が描かれない
+  if (UNIT.isReview) {
+    base.unit.isReview = true;
+    base.unit.totalFloor = !!UNIT.totalFloor;
+    // 同じ学年の単元がこのプロジェクトに無い（単元ごとに配った）時は出題しない。まとめた版でだけ動く
+    base.unit.reviewReady = reviewUnits_(UNIT.grade).length > 0;
+  }
   base.teacher = isTeacher_(mail);
   if (base.teacher) base.teacherUrl = teacherUrl_();
 
@@ -1210,6 +1222,17 @@ function boot() {
   base.coop = coopForChild_(c);   // 協力モード中なら自分の色（なければ active:false）
   // 先生が「★ おすすめを見せる」を選んだ指示の型だけ（見せない指示は画面に渡さない。出題だけが変わる）
   base.reco = lbDirectives_(mail).filter(function (d) { return d.show; }).map(function (d) { return d.t; });
+  if (UNIT.isReview) {
+    var rvLearned = learnedFor_(c.grade, c.cls);
+    var rvStats = reviewFactsCached_(c, mail, rvLearned);
+    base.reviewStats = rvStats;
+    base.reviewLearnedCount = Object.keys(rvLearned).length;
+    if (UNIT.totalFloor && rvStats && rvStats.hasFacts && rvStats.totalAnswers >= 0) {
+      base.floor = base.floor || { min: 0, pace: {}, tcm: {}, gw: {} };
+      base.floor.min = Math.round((rvStats.totalAnswers / FLOOR_REF_PER_MIN_) * 100) / 100;
+      base.floor.totalAnswers = rvStats.totalAnswers;
+    }
+  }
   return base;
 }
 
@@ -1243,7 +1266,15 @@ function nextPracticeItem(mode, type) {
                          seqOffFor_(c.grade, c.cls), triesForGate_(mail), nGateFor_(c, mail))) return { ok: false };
 
   var rand = rng_(Math.floor(Math.random() * 2147483647));
-  var it = UNIT.gen(rand, mode);
+  var it;
+  if (UNIT.isReview) {
+    // 出題範囲は児童×モードでキャッシュし、1問ごとにシートを読まない
+    it = reviewGenFromCtx_(rand, mode, reviewPracticeCtx_(c, mail, mode));
+    if (!it) return { ok: false };
+    // 学習BASEの型指示・型しぼりは復習TAの型に当たらないので使わない
+    return reviewPracticeItem_(it, mail);
+  }
+  it = UNIT.gen(rand, mode);
 
   // 学習BASE の指示：「ぜんぶ」（型を選ばない練習）で、指示された型を半分の確率で出す（本番の出題は変えない）。
   // 型の当たり待ちは下の棄却法をそのまま使う。このモードに無い型は使わない
@@ -1268,7 +1299,8 @@ function nextPracticeItem(mode, type) {
     ans: it.f.map(function (k) { return it.ans[k]; }),
     ruler: it.ruler || null, t: it.t || null, dial: it.dial || null,
     rows: it.rows || null, veil: (it.veil == null ? null : it.veil),
-    fig: it.fig || null, col: it.col ? 1 : 0
+    fig: it.fig || null, col: it.col ? 1 : 0,
+    meta: it.meta || null
   };
 }
 
@@ -1284,7 +1316,9 @@ function startSession(mode, practice) {
     return {
       ok: true, guest: true, token: '',
       limitSec: cfg.limit_sec, missLimit: cfg.miss_limit,
-      qs: packQueue_(genQueue_(Math.floor(Math.random() * 2147483647), mode, QN))
+      qs: packQueue_(UNIT.isReview
+        ? reviewQueueFromCtx_(Math.floor(Math.random() * 2147483647), mode, QN, buildReviewContext_(null, mail, mode))
+        : genQueue_(Math.floor(Math.random() * 2147483647), mode, QN))
     };
   }
 
@@ -1294,8 +1328,12 @@ function startSession(mode, practice) {
   }
 
   var seed = Math.floor(Math.random() * 2147483647);
+  var rvCtx = UNIT.isReview ? buildReviewContext_(c, mail, mode) : null;
+  if (rvCtx && !rvCtx.pairs.length) return { ok: false, msg: 'ふくしゅうの もんだいが まだ ありません。' };
   var sess = { n: Utilities.getUuid(), seed: seed, mode: mode, mail: mail, t: Date.now(),
                lim: Number(cfg.limit_sec), p: !!practice };
+  // 出題範囲は token に入れる。採点は token だけで同じ問題列を作り直せる（途中で既習設定や成績が変わっても）
+  if (rvCtx) sess.rv = { g: rvCtx.grade, p: rvCtx.pairs, w: rvCtx.weak, u: rvCtx.upcoming };
   var token = makeToken_(sess);
   // キャッシュは「まだ記録していない」の速い印。消えていても token だけで採点できる
   cache_().put('sess_' + sess.n, '1', TTL.session);
@@ -1303,7 +1341,7 @@ function startSession(mode, practice) {
   return {
     ok: true, token: token,
     limitSec: cfg.limit_sec, missLimit: cfg.miss_limit,
-    qs: packQueue_(genQueue_(seed, mode, QN)),
+    qs: packQueue_(rvCtx ? reviewQueueFromCtx_(seed, mode, QN, rvCtx) : genQueue_(seed, mode, QN)),
     // 協力モード中なら自分の色を教える（なければ active:false）
     coop: coopForChild_(c, Number(cfg.limit_sec) || 60)
   };
@@ -1344,7 +1382,13 @@ function submitSession(token, items) {
     return { ok: false, code: 'bad', msg: '時間が合いません。記録できませんでした。' };
   }
 
-  var q = genQueue_(s.seed, s.mode, QN);
+  var q;
+  if (UNIT.isReview) {
+    if (!s.rv) return { ok: false, code: 'bad', msg: '記録できませんでした。' };
+    q = reviewQueueFromCtx_(s.seed, s.mode, QN, { grade: s.rv.g, pairs: s.rv.p || [], weak: s.rv.w || [], upcoming: s.rv.u || [] });
+  } else {
+    q = genQueue_(s.seed, s.mode, QN);
+  }
   var correct = 0, attempts = 0, lbItems = [];
   var miss = [], slow = [], wrong = [], stat = {}, msByType = {};
 
@@ -1354,7 +1398,7 @@ function submitSession(token, items) {
     var hist = it.a || [];
     attempts += hist.length;
 
-    var byTotal = UNIT.byTotal ? !!UNIT.byTotal(qq) : false;
+    var byTotal = (qq.meta && qq.meta.byTotal != null) ? !!qq.meta.byTotal : (UNIT.byTotal ? !!UNIT.byTotal(qq) : false);
     var want = qq.f.map(function (u) { return qq.ans[u]; });
     var last = hist.length ? hist[hist.length - 1] : null;
     var hit = !!last && match_(last, qq, byTotal);
@@ -1571,7 +1615,10 @@ function itemsValid_(items) {
  *  答え a[i] は qq.f[i] の順で届く（QI_.ANS と同じ並び。児童側は currentAns が f.map で作る） */
 function match_(a, qq, byTotal) {
   if (!a || a.length !== qq.f.length) return false;
-  if (UNIT.answerOrder === 'unordered') {
+  var meta = qq.meta || null;
+  var order = (meta && meta.answerOrder) || UNIT.answerOrder;
+  var scaleMap = (meta && meta.scale) || UNIT.scale;
+  if (order === 'unordered') {
     var actual = a.map(Number).sort(function(x,y){ return x-y; });
     var expected = qq.f.map(function(k){ return Number(qq.ans[k]); }).sort(function(x,y){ return x-y; });
     return actual.every(function(v,i){ return isFinite(v) && v === expected[i]; });
@@ -1583,7 +1630,7 @@ function match_(a, qq, byTotal) {
     if (isNaN(v)) return false;
     if (byTotal) {
       // 宣言（UNIT.scale）を正とする。unitScale(関数) は旧単元との互換のため残す
-      var k = (UNIT.scale && UNIT.scale[u]) || (UNIT.unitScale ? UNIT.unitScale(u) : 1);
+      var k = (scaleMap && scaleMap[u]) || (UNIT.unitScale ? UNIT.unitScale(u) : 1);
       got += v * k; want += Number(qq.ans[u]) * k;
     } else {
       if (v !== Number(qq.ans[u])) return false;
@@ -1951,7 +1998,7 @@ function getConfigForUI() {
   writeMeta_();   // ハブの横断分析が読む。中身が同じなら書かない
   return { config: config_(), where: where_(), ver: ENGINE_VER,
            warnings: unitCheck_(),
-           unit: { id: UNIT.id, title: UNIT.title,
+           unit: { id: UNIT.id, title: UNIT.title, isReview: !!UNIT.isReview,
            modes: UNIT.modes, types: UNIT.types,
            settings: UNIT.settings || [],
            tips: UNIT.tips || '',
@@ -4547,4 +4594,409 @@ function setupOne_() {
   ensureReady_();
   writeMeta_();
   return 'セットアップ完了（シート・トリガーを確認しました）\n' + checkUnit();
+}
+
+/* ============================================================
+ *  復習タイムアタック（isReview: true の単元が使う共通仕組み）
+ *
+ *  - UNIT_DEFS から同学年の非review単元を自動検出する（新単元追加時に自動対応）
+ *  - 既習の単元×モードは review_learned シートでクラスごとに管理（既定はすべて OFF）
+ *  - 学習結果（得意不得意）と背景の床の総解答数は learning-base の facts_<年度> から算出
+ *  - 1問ごとに元単元の宣言（units / digitCap / scale / glyph / slotColor / colDir / interaction / byTotal）を meta に同梱
+ *  - むせいげんモードでも submitReviewPractice で元単元のスキルキーとして記録を保存
+ * ============================================================ */
+
+/** 復習TAの格子に出す単元名。Unit.gs の shortTitle（4文字まで）、無ければ題の頭4文字 */
+function reviewShort_(u) {
+  var t = String(u.shortTitle || String(u.title || u.id).replace(/\s*タイムアタック.*$/, ''));
+  return t.slice(0, 4);
+}
+
+/** 同じ学年の非review単元のID一覧（special は除く） */
+function reviewUnits_(grade) {
+  var g = Number(grade);
+  if (typeof UNIT_DEFS === 'undefined' || !g) return [];
+  return Object.keys(UNIT_DEFS).filter(function (id) {
+    var u = UNIT_DEFS[id];
+    return u && !u.isReview && u.category !== 'special' && Number(u.grade) === g;
+  }).sort();
+}
+
+/** 教師画面用：同学年の単元とモード一覧 */
+function reviewCatalogModes_(grade) {
+  return reviewUnits_(grade).map(function (id) {
+    var u = UNIT_DEFS[id];
+    return {
+      unitId: id,
+      title: String(u.title || id).replace(/\s*タイムアタック.*$/, ''),
+      modes: (u.modes || []).filter(function (m) { return !m.pair; }).map(function (m) {
+        return { id: Number(m.id), name: String(m.name || ''), desc: String(m.desc || '') };
+      })
+    };
+  });
+}
+
+/** review_learned シートから全クラスの既習設定を読む。{ classKey: { 'unitId:modeId': true } } */
+function learnedConfig_(fresh) {
+  if (!fresh) {
+    var hit = cache_().get('rv_learned');
+    if (hit) return JSON.parse(hit);
+  }
+  var map = {};
+  var sh = ss_().getSheetByName(SHEETS.LEARNED);
+  if (sh && sh.getLastRow() > 1) {
+    var v = sh.getDataRange().getValues();
+    for (var i = 1; i < v.length; i++) {
+      var ck = clsCell_(v[i][0]);
+      if (!ck) continue;
+      var obj = {};
+      String(v[i][1] || '').split(',').forEach(function (part) {
+        var s = part.trim();
+        if (s && s.indexOf(':') > 0) obj[s] = true;
+      });
+      map[ck] = obj;
+    }
+  }
+  cache_().put('rv_learned', JSON.stringify(map), TTL.config);
+  return map;
+}
+
+/** そのクラスで既習ONにされた単元×モード。{ 'unitId:modeId': true } */
+function learnedFor_(grade, cls) {
+  var map = learnedConfig_(false);
+  return map[grade + '-' + cls] || {};
+}
+
+/** 教師画面API：既習設定の一覧と同学年単元カタログを返す */
+function listReviewLearned() {
+  if (!isTeacher_(email_())) throw new Error('権限がありません');
+  if (!UNIT.isReview) return { ok: false, msg: '復習TAではない単元です' };
+  var over = learnedConfig_(true);
+  var classes = listClassesCore_(classConfig_(true)).map(function (c) {
+    return { cls: c.cls, grade: c.grade, room: c.room, n: c.n, learned: over[c.cls] || {} };
+  });
+  return { ok: true, classes: classes, catalog: reviewCatalogModes_(UNIT.grade) };
+}
+
+/** 教師画面API：既習設定を保存して読み戻し照合する */
+function saveReviewLearned(rows) {
+  if (!isTeacher_(email_())) throw new Error('権限がありません');
+  if (!UNIT.isReview) throw new Error('復習TAではない単元です');
+  var sh = ss_().getSheetByName(SHEETS.LEARNED) || ss_().insertSheet(SHEETS.LEARNED);
+  sh.clear();
+  var out = [['クラス', 'learned']];
+  (rows || []).forEach(function (r) {
+    var keys = Object.keys(r.learned || {}).filter(function (k) { return r.learned[k] && k.indexOf(':') > 0; }).sort();
+    out.push([String(r.cls), keys.join(',')]);
+  });
+  sh.getRange(1, 1, out.length, 1).setNumberFormat('@');
+  sh.getRange(1, 1, out.length, 2).setValues(out);
+  sh.getRange(1, 1, 1, 2).setFontWeight('bold');
+  sh.setFrozenRows(1);
+  cache_().remove('rv_learned');
+
+  var back = learnedConfig_(true);
+  var bad = [];
+  (rows || []).forEach(function (r) {
+    var want = Object.keys(r.learned || {}).filter(function (k) { return r.learned[k] && k.indexOf(':') > 0; }).sort().join(',');
+    var got = Object.keys(back[String(r.cls)] || {}).sort().join(',');
+    if (want !== got) bad.push(String(r.cls));
+  });
+  if (bad.length) throw new Error('既習設定を保存できていません（' + bad.join('・') + '）');
+  return { ok: true, msg: '既習設定を保存しました（' + (out.length - 1) + ' クラス）' };
+}
+
+/**
+ * 児童の learning-base 集計（facts_<年度>）から、
+ * - 全単元の解答数総和（totalAnswers）
+ * - 同学年・既習単元の単元×型の成績・状態（units）
+ * - 苦手スキル一覧（weakSkills）・未着手スキル一覧（upcomingSkills）
+ * を算出して返す。学習BASE外では hasFacts: false で安全に返す。
+ */
+function reviewFactsFor_(c, mail, learned) {
+  var grade = Number(c && c.grade) || Number(UNIT.grade) || 0;
+  var units = reviewUnits_(grade);
+  var learnedUnits = {};
+  Object.keys(learned || {}).forEach(function (k) {
+    var uid = k.split(':')[0];
+    if (uid) learnedUnits[uid] = true;
+  });
+
+  var out = {
+    hasFacts: false,
+    totalAnswers: 0,
+    totalOk: 0,
+    units: [],
+    weakSkills: [],
+    upcomingSkills: []
+  };
+
+  var agg = {};   // 'math/unit/type' -> { n, ok, tn, sl, sl2 }
+  if (typeof Base !== 'undefined' && hubRoster_()) {
+    try {
+      var learner = ACT_.learner || Base.child(mail);
+      if (learner && learner.lid) {
+        var fy = curSchoolYear_();
+        var hub = Base.hub();
+        var sh = hub.getSheetByName('facts_' + fy);
+        if (sh && sh.getLastRow() > 1) {
+          var v = sh.getRange(2, 1, sh.getLastRow() - 1, 14).getValues();
+          for (var i = 0; i < v.length; i++) {
+            var r = v[i];
+            if (String(r[1]) !== learner.lid || String(r[5]) !== 'tamath') continue;
+            var n = Number(r[7]) || 0, ok = Number(r[8]) || 0;
+            var tn = Number(r[9]) || 0, sl = Number(r[10]) || 0, sl2 = Number(r[11]) || 0;
+            out.totalAnswers += n;
+            out.totalOk += ok;
+            var sk = String(r[6] || '');
+            if (!sk) continue;
+            var a = agg[sk] || (agg[sk] = { n: 0, ok: 0, tn: 0, sl: 0, sl2: 0 });
+            a.n += n; a.ok += ok; a.tn += tn; a.sl += sl; a.sl2 += sl2;
+          }
+          out.hasFacts = true;
+        } else {
+          out.hasFacts = true;
+        }
+      }
+    } catch (e) {
+      console.error('reviewFactsFor_ 読込失敗: ' + (e && e.message || e));
+    }
+  }
+
+  function statusOf_(n, ok) {
+    if (n < 5) return 'upcoming';
+    var acc = ok / n;
+    if (n >= 10 && acc >= 0.9) return 'good';
+    if (acc < 0.7) return 'weak';   // △：正答率70%未満
+    return 'learning';
+  }
+
+  units.forEach(function (uid) {
+    var u = UNIT_DEFS[uid];
+    if (!u) return;
+    var isLearned = !!learnedUnits[uid];
+    var types = u.types || {};
+    var uN = 0, uOk = 0, typeList = [];
+    Object.keys(types).forEach(function (t) {
+      var sk = 'math/' + uid + '/' + t;
+      var a = agg[sk] || { n: 0, ok: 0 };
+      uN += a.n; uOk += a.ok;
+      var st = statusOf_(a.n, a.ok);
+      typeList.push({
+        t: t,
+        label: String(types[t] || t),
+        n: a.n,
+        ok: a.ok,
+        acc: a.n > 0 ? Math.round((a.ok / a.n) * 100) : null,
+        status: st
+      });
+      if (isLearned) {
+        if (st === 'weak') out.weakSkills.push(sk);
+        else if (st === 'upcoming') out.upcomingSkills.push(sk);
+      }
+    });
+    if (isLearned || uN > 0) {
+      out.units.push({
+        id: uid,
+        title: reviewShort_(u),
+        learned: isLearned,
+        n: uN,
+        ok: uOk,
+        acc: uN > 0 ? Math.round((uOk / uN) * 100) : null,
+        status: statusOf_(uN, uOk),
+        types: typeList
+      });
+    }
+  });
+
+  return out;
+}
+
+/** セッション開始時（または練習1問生成時）の出題スナップショットを作る */
+function buildReviewContext_(c, mail, mode) {
+  var grade = Number(c && c.grade) || Number(UNIT.grade) || 0;
+  var learned = learnedFor_(grade, c ? c.cls : '');
+  var pairs = [];
+  Object.keys(learned).sort().forEach(function (k) {
+    if (!learned[k]) return;
+    var p = k.split(':'), uid = p[0], mid = Number(p[1]);
+    var u = typeof UNIT_DEFS !== 'undefined' && UNIT_DEFS[uid];
+    if (!u || u.isReview || u.category === 'special' || Number(u.grade) !== grade) return;
+    pairs.push([uid, mid]);
+  });
+  var weak = [], upcoming = [];
+  if (Number(mode) === 2 && c) {
+    var st = reviewFactsCached_(c, mail, learned);
+    weak = st.weakSkills || [];
+    upcoming = st.upcomingSkills || [];
+  }
+  return { grade: grade, pairs: pairs, weak: weak, upcoming: upcoming, guest: !c };
+}
+
+/** 元単元の出題オブジェクトに、1問ごとの描画・採点メタ情報を載せて包む */
+function wrapReviewItem_(it, srcUnit, srcMode) {
+  var origT = String(it.t || '');
+  var byTotal = srcUnit.byTotal ? !!srcUnit.byTotal(it) : false;
+  var copy = {};
+  for (var k in it) copy[k] = it[k];
+  copy.t = srcUnit.id + '__' + origT;
+  copy.tag = srcUnit.id + ':' + origT + ':' + String(it.tag || '');
+  copy.meta = {
+    srcUnit: srcUnit.id,
+    srcTitle: reviewShort_(srcUnit),
+    srcMode: Number(srcMode),
+    origT: origT,
+    units: srcUnit.units || {},
+    digitCap: srcUnit.digitCap || {},
+    scale: srcUnit.scale || {},
+    glyph: srcUnit.glyph || {},
+    slotColor: srcUnit.slotColor || {},
+    colDir: !!srcUnit.colDir,
+    interaction: srcUnit.interaction || null,
+    answerOrder: srcUnit.answerOrder || null,
+    byTotal: byTotal
+  };
+  return copy;
+}
+
+/** スナップショットから1問生成する（完全ランダム / にがてランダム＋不足時補充） */
+function reviewGenFromCtx_(rand, mode, rvCtx) {
+  var pairs = (rvCtx && rvCtx.pairs) || [];
+  if (!pairs.length && rvCtx && rvCtx.guest) {
+    // おためし（名簿外）は既習設定が無いので、同学年単元の先頭モードで見せる
+    var allU = reviewUnits_((rvCtx && rvCtx.grade) || UNIT.grade);
+    if (allU.length && UNIT_DEFS[allU[0]].modes && UNIT_DEFS[allU[0]].modes.length) {
+      pairs = [[allU[0], Number(UNIT_DEFS[allU[0]].modes[0].id)]];
+    }
+  }
+  if (!pairs.length) return null;
+
+  var pick = null;
+  var wantType = null;
+
+  if (Number(mode) === 2) {
+    var targetPool = (rvCtx.weak && rvCtx.weak.length) ? rvCtx.weak : [];
+    if (targetPool.length < 3 && rvCtx.upcoming && rvCtx.upcoming.length) {
+      targetPool = targetPool.concat(rvCtx.upcoming);
+    }
+    if (targetPool.length) {
+      var sk = targetPool[Math.floor(rand() * targetPool.length)];
+      var parts = String(sk).split('/');
+      if (parts.length === 3) {
+        var uid = parts[1], wt = parts[2];
+        var candPairs = pairs.filter(function (p) { return p[0] === uid; });
+        if (candPairs.length) {
+          pick = candPairs[Math.floor(rand() * candPairs.length)];
+          wantType = wt;
+        }
+      }
+    }
+  }
+
+  if (!pick) pick = pairs[Math.floor(rand() * pairs.length)];
+  var srcUnit = UNIT_DEFS[pick[0]];
+  var srcMode = Number(pick[1]);
+  if (!srcUnit || typeof srcUnit.gen !== 'function') return null;
+
+  var it = srcUnit.gen(rand, srcMode);
+  if (wantType) {
+    for (var i = 0; i < 60 && String(it.t || '') !== wantType; i++) {
+      it = srcUnit.gen(rand, srcMode);
+    }
+  }
+  return wrapReviewItem_(it, srcUnit, srcMode);
+}
+
+/** 完全ランダム（直前問題の除外を行わず予測不可能性を最大化）で n 問作る */
+function reviewQueueFromCtx_(seed, mode, n, rvCtx) {
+  var rand = rng_(seed), out = [];
+  for (var i = 0; i < n; i++) {
+    var it = reviewGenFromCtx_(rand, mode, rvCtx);
+    if (it) out.push(it);
+  }
+  return out;
+}
+
+/** 学習BASEの集計は重いので、児童ごとに短くキャッシュする（起動・開始・練習で使い回す） */
+var RV_FACTS_TTL_ = 300;
+function reviewFactsCached_(c, mail, learned) {
+  var key = 'rvf_' + mail + '_' + Object.keys(learned || {}).sort().join(',');
+  if (key.length > 240) key = 'rvf_' + mail + '_' + sign_(key).slice(0, 20);
+  var hit = cache_().get(key);
+  if (hit) return JSON.parse(hit);
+  var st = reviewFactsFor_(c, mail, learned);
+  try { cache_().put(key, JSON.stringify(st), RV_FACTS_TTL_); } catch (e) {}
+  return st;
+}
+
+/** むせいげんの出題範囲。児童×モードでキャッシュする */
+function reviewPracticeCtx_(c, mail, mode) {
+  var key = 'rvpc_' + mail + '_' + mode;
+  var hit = cache_().get(key);
+  if (hit) return JSON.parse(hit);
+  var ctx = buildReviewContext_(c, mail, mode);
+  cache_().put(key, JSON.stringify(ctx), RV_FACTS_TTL_);
+  return ctx;
+}
+
+/** むせいげんの1問。採点の正本（答え・単元・型）をサーバーに控え、画面には控えの番号だけ渡す */
+function reviewPracticeItem_(it, mail) {
+  var ans = it.f.map(function (k) { return it.ans[k]; });
+  var pid = Utilities.getUuid().slice(0, 12);
+  var m = it.meta || {};
+  cache_().put('rvp_' + mail + '_' + pid, JSON.stringify({
+    u: m.srcUnit, t: m.origT, tag: String(it.tag || ''), f: it.f, ans: it.ans,
+    ao: m.answerOrder || null, sc: m.scale || null, bt: !!m.byTotal
+  }), TTL.session);
+  return {
+    ok: true, q: it.q, f: it.f, ans: ans,
+    ruler: it.ruler || null, t: it.t || null, dial: it.dial || null,
+    rows: it.rows || null, veil: (it.veil == null ? null : it.veil),
+    fig: it.fig || null, col: it.col ? 1 : 0,
+    meta: it.meta || null, pid: pid
+  };
+}
+
+/**
+ * 復習TA「むせいげん」モードの記録保存。
+ * items: [{ pid, h: [[答え...], ...（打った順）], tk }]
+ * 正誤はサーバーの控えで判定する（画面の申告は使わない）。控えの無い・使用済みの問題は記録しない。
+ */
+function submitReviewPractice(mode, items) {
+  var mail = email_();
+  var c = child_(mail);
+  if (!c) return { ok: false, msg: '名簿外のため記録しません' };
+  if (!UNIT.isReview) return { ok: false, msg: '復習TAではない単元です' };
+  if (!Array.isArray(items) || !items.length) return { ok: true, saved: 0 };
+
+  var allowed = {};
+  reviewUnits_(UNIT.grade).forEach(function (id) { allowed[id] = true; });
+  var cache = cache_(), lbItems = [];
+  var keys = items.slice(0, 100).map(function (it) { return it && it.pid ? 'rvp_' + mail + '_' + String(it.pid) : ''; });
+  var got = cache.getAll(keys.filter(String));
+  for (var i = 0; i < keys.length; i++) {
+    var raw = keys[i] && got[keys[i]];
+    if (!raw) continue;
+    var pv = JSON.parse(raw);
+    if (!allowed[pv.u] || !pv.t) continue;
+    var hist = Array.isArray(items[i].h) ? items[i].h.slice(0, 20) : [];
+    if (!hist.length) continue;
+    var qq = { f: pv.f, ans: pv.ans, meta: { answerOrder: pv.ao, scale: pv.sc } };
+    var hit = match_(hist[hist.length - 1], qq, pv.bt);
+    var ok = hist.length === 1 && hit;
+    var o = {
+      i: lbItems.length, q: pv.tag, t: pv.t,
+      a: [].concat(hist[hist.length - 1]).join('/'),
+      tries: hist.length, hit: hit, ok: ok,
+      skill: 'math/' + pv.u + '/' + pv.t
+    };
+    var tk = Number(items[i].tk) || 0;
+    if (ok && tk > 0) o.first = tk;
+    lbItems.push(o);
+  }
+  keys.forEach(function (k) { if (k) cache.remove(k); });   // 同じ問題を2度記録しない
+  if (!lbItems.length) return { ok: true, saved: 0 };
+
+  var w = lbWriteSession_({ mode: Number(mode) || 1 }, mail, true, lbItems);
+  return { ok: true, saved: w ? lbItems.length : 0 };
 }

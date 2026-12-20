@@ -12,6 +12,7 @@ UNIT_DEFS['hiku'] = {
   id: 'hiku',
   grade: 2,                 // 学習指導要領 2年 A(2) 2位数の加法の逆の減法。置き場 apps/grade2/ と一致させる
   title: '暗算(ひき算) タイムアタック！',
+  shortTitle: 'ひき算',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '暗算(ひき算) 設定・分析',
 
   /**

@@ -10,6 +10,7 @@ UNIT_DEFS['weight'] = {
   id: 'weight',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: 'おもさ タイムアタック！',
+  shortTitle: 'おもさ',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: 'おもさ 設定・分析',
 
   defaults: {

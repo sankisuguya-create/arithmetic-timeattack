@@ -6,6 +6,7 @@ UNIT_DEFS['decimal'] = {
   id: 'decimal',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '小数 タイムアタック！',
+  shortTitle: '小数',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '小数 設定・分析',
   units: { 'こ': '' },
   modes: [

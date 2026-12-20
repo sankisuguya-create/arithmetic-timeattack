@@ -41,6 +41,7 @@ UNIT_DEFS['volume'] = {
   id: 'volume',
   grade: 5,
   title: '体積 タイムアタック！',
+  shortTitle: '体積',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '体積 設定・分析',
 
   units: { 'cm³': '', cm: '', 'こ': '', L: '' },
