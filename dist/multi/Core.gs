@@ -4731,7 +4731,7 @@ function reviewFactsFor_(c, mail, learned) {
     upcomingSkills: []
   };
 
-  var agg = {};   // 'math/unit/type' -> { n, ok, tn, sl, sl2 }
+  var weeks = {};   // 'math/unit/type' -> [{ w, n, ok }]（週ごと）
   if (typeof Base !== 'undefined' && hubRoster_()) {
     try {
       var learner = ACT_.learner || Base.child(mail);
@@ -4745,13 +4745,11 @@ function reviewFactsFor_(c, mail, learned) {
             var r = v[i];
             if (String(r[1]) !== learner.lid || String(r[5]) !== 'tamath') continue;
             var n = Number(r[7]) || 0, ok = Number(r[8]) || 0;
-            var tn = Number(r[9]) || 0, sl = Number(r[10]) || 0, sl2 = Number(r[11]) || 0;
             out.totalAnswers += n;
             out.totalOk += ok;
             var sk = String(r[6] || '');
             if (!sk) continue;
-            var a = agg[sk] || (agg[sk] = { n: 0, ok: 0, tn: 0, sl: 0, sl2: 0 });
-            a.n += n; a.ok += ok; a.tn += tn; a.sl += sl; a.sl2 += sl2;
+            (weeks[sk] || (weeks[sk] = [])).push({ w: String(r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Tokyo', 'yyyy-MM-dd') : r[0]), n: n, ok: ok });
           }
           out.hasFacts = true;
         } else {
@@ -4763,8 +4761,12 @@ function reviewFactsFor_(c, mail, learned) {
     }
   }
 
-  function statusOf_(n, ok) {
-    if (n < 5) return 'upcoming';
+  var agg = {};
+  Object.keys(weeks).forEach(function (sk) { agg[sk] = reviewRecent_(weeks[sk]); });
+
+  // 「これから」は全期間の問題数で、◎○△は直近の正答率で決める
+  function statusOf_(all, n, ok) {
+    if (all < 5 || !n) return 'upcoming';
     var acc = ok / n;
     if (n >= 10 && acc >= 0.9) return 'good';
     if (acc < 0.7) return 'weak';   // △：正答率70%未満
@@ -4776,12 +4778,12 @@ function reviewFactsFor_(c, mail, learned) {
     if (!u) return;
     var isLearned = !!learnedUnits[uid];
     var types = u.types || {};
-    var uN = 0, uOk = 0, typeList = [];
+    var uN = 0, uOk = 0, uAll = 0, typeList = [];
     Object.keys(types).forEach(function (t) {
       var sk = 'math/' + uid + '/' + t;
-      var a = agg[sk] || { n: 0, ok: 0 };
-      uN += a.n; uOk += a.ok;
-      var st = statusOf_(a.n, a.ok);
+      var a = agg[sk] || { n: 0, ok: 0, all: 0 };
+      uN += a.n; uOk += a.ok; uAll += a.all;
+      var st = statusOf_(a.all, a.n, a.ok);
       typeList.push({
         t: t,
         label: String(types[t] || t),
@@ -4795,7 +4797,7 @@ function reviewFactsFor_(c, mail, learned) {
         else if (st === 'upcoming') out.upcomingSkills.push(sk);
       }
     });
-    if (isLearned || uN > 0) {
+    if (isLearned || uAll > 0) {
       out.units.push({
         id: uid,
         title: reviewShort_(u),
@@ -4803,13 +4805,29 @@ function reviewFactsFor_(c, mail, learned) {
         n: uN,
         ok: uOk,
         acc: uN > 0 ? Math.round((uOk / uN) * 100) : null,
-        status: statusOf_(uN, uOk),
+        status: statusOf_(uAll, uN, uOk),
         types: typeList
       });
     }
   });
 
   return out;
+}
+
+/**
+ * 直近の成績：新しい週から足していき、全期間の問題数の 25% に届いた所まで（ただし最低 20 問）。
+ * 苦手だった時期の成績がいつまでも残らないようにする。週ごとの集計なので、境目の週は丸ごと入る。
+ * rows: [{ w: 'YYYY-MM-DD', n, ok }] → { n, ok, all }（n・ok は直近、all は全期間の問題数）
+ */
+var RV_RECENT_SHARE_ = 0.25, RV_RECENT_MIN_ = 20;
+function reviewRecent_(rows) {
+  var all = 0;
+  rows.forEach(function (r) { all += r.n; });
+  var need = Math.max(Math.ceil(all * RV_RECENT_SHARE_), RV_RECENT_MIN_);
+  var sorted = rows.slice().sort(function (a, b) { return a.w < b.w ? 1 : a.w > b.w ? -1 : 0; });
+  var n = 0, ok = 0;
+  for (var i = 0; i < sorted.length && n < need; i++) { n += sorted[i].n; ok += sorted[i].ok; }
+  return { n: n, ok: ok, all: all };
 }
 
 /** セッション開始時（または練習1問生成時）の出題スナップショットを作る */

@@ -78,3 +78,23 @@ for (const n of unitNames()) {
   assert.equal(all.reviewShort_(u), u.shortTitle);
 }
 console.log('ok 単元名は4文字まで');
+
+// 直近の成績：新しい週から全期間の25%（最低20問）まで。昔の苦手は残らない
+{
+  const wk = (w, n, ok) => ({ w, n, ok });
+  // 全200問。昔の3週は正答率40%、直近2週は95%
+  const rows = [wk('2026-09-07', 50, 20), wk('2026-09-14', 50, 20), wk('2026-09-21', 50, 20), wk('2026-11-02', 30, 29), wk('2026-11-09', 20, 19)];
+  let r = all.reviewRecent_(rows);
+  assert.equal(r.all, 200);
+  assert.equal(r.n, 50, '直近の50問（200の25%）');
+  assert.ok(r.ok / r.n >= 0.9, '昔の苦手は判定に入らない');
+  // 少ない時は最低20問まで遡る
+  r = all.reviewRecent_([wk('2026-10-05', 15, 3), wk('2026-10-12', 8, 8)]);
+  assert.equal(r.n, 23, '最低20問に届くまで週を足す');
+  // 週の並びが逆でも新しい順に足す
+  r = all.reviewRecent_([wk('2026-11-09', 20, 19), wk('2026-09-07', 100, 10)]);
+  assert.equal(r.n, 120);
+  r = all.reviewRecent_([wk('2026-11-09', 30, 29), wk('2026-09-07', 90, 10)]);
+  assert.equal(r.n, 30, '25%=30問で止まる');
+}
+console.log('ok 直近の成績');
