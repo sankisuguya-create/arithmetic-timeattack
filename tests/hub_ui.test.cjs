@@ -52,8 +52,8 @@ const fixedStyles = src => (src.match(/style="[^"]*"/g) || []).filter(x => x !==
   assert.ok(t.includes('function markDirty_(boxId, btnId, base, v){'), 'common/teacher.html に markDirty_ がない');
   assert.equal((t.match(/markDirty_\(/g) || []).length, 3, 'markDirty_ は定義+2箇所（全般設定・公開モード）');
   assert.ok(t.includes('function saveWith_(btn, statId, call, done, opts){'), 'common/teacher.html に saveWith_ がない');
-  assert.equal((t.match(/saveWith_\(/g) || []).length, 8,
-    'saveWith_ は定義+7箇所（設定・公開モード・グループ分け・終了・じぶん出題・回の保存・見返す回）。agg は集計なので対象外');
+  assert.equal((t.match(/saveWith_\(/g) || []).length, 9,
+    'saveWith_ は定義+8箇所（設定・公開モード・グループ分け・終了・じぶん出題・回の保存・見返す回・復習TAの既習設定）。agg は集計なので対象外');
 }
 {
   // esc は5画面すべて同じ実装（コメントは違ってよいが、関数の中身は一字一句同じ）

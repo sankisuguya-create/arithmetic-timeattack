@@ -1187,6 +1187,8 @@ function boot() {
   if (UNIT.isReview) {
     base.unit.isReview = true;
     base.unit.totalFloor = !!UNIT.totalFloor;
+    // 同じ学年の単元がこのプロジェクトに無い（単元ごとに配った）時は出題しない。まとめた版でだけ動く
+    base.unit.reviewReady = reviewUnits_(UNIT.grade).length > 0;
   }
   base.teacher = isTeacher_(mail);
   if (base.teacher) base.teacherUrl = teacherUrl_();
@@ -1222,7 +1224,7 @@ function boot() {
   base.reco = lbDirectives_(mail).filter(function (d) { return d.show; }).map(function (d) { return d.t; });
   if (UNIT.isReview) {
     var rvLearned = learnedFor_(c.grade, c.cls);
-    var rvStats = reviewFactsFor_(c, mail, rvLearned);
+    var rvStats = reviewFactsCached_(c, mail, rvLearned);
     base.reviewStats = rvStats;
     base.reviewLearnedCount = Object.keys(rvLearned).length;
     if (UNIT.totalFloor && rvStats && rvStats.hasFacts && rvStats.totalAnswers >= 0) {
@@ -1266,11 +1268,13 @@ function nextPracticeItem(mode, type) {
   var rand = rng_(Math.floor(Math.random() * 2147483647));
   var it;
   if (UNIT.isReview) {
-    var rvCtx = buildReviewContext_(c, mail, mode);
-    it = reviewGenFromCtx_(rand, mode, rvCtx);
-  } else {
-    it = UNIT.gen(rand, mode);
+    // 出題範囲は児童×モードでキャッシュし、1問ごとにシートを読まない
+    it = reviewGenFromCtx_(rand, mode, reviewPracticeCtx_(c, mail, mode));
+    if (!it) return { ok: false };
+    // 学習BASEの型指示・型しぼりは復習TAの型に当たらないので使わない
+    return reviewPracticeItem_(it, mail);
   }
+  it = UNIT.gen(rand, mode);
 
   // 学習BASE の指示：「ぜんぶ」（型を選ばない練習）で、指示された型を半分の確率で出す（本番の出題は変えない）。
   // 型の当たり待ちは下の棄却法をそのまま使う。このモードに無い型は使わない
@@ -1312,7 +1316,9 @@ function startSession(mode, practice) {
     return {
       ok: true, guest: true, token: '',
       limitSec: cfg.limit_sec, missLimit: cfg.miss_limit,
-      qs: packQueue_(genQueue_(Math.floor(Math.random() * 2147483647), mode, QN))
+      qs: packQueue_(UNIT.isReview
+        ? reviewQueueFromCtx_(Math.floor(Math.random() * 2147483647), mode, QN, buildReviewContext_(null, mail, mode))
+        : genQueue_(Math.floor(Math.random() * 2147483647), mode, QN))
     };
   }
 
@@ -1323,9 +1329,11 @@ function startSession(mode, practice) {
 
   var seed = Math.floor(Math.random() * 2147483647);
   var rvCtx = UNIT.isReview ? buildReviewContext_(c, mail, mode) : null;
+  if (rvCtx && !rvCtx.pairs.length) return { ok: false, msg: 'ふくしゅうの もんだいが まだ ありません。' };
   var sess = { n: Utilities.getUuid(), seed: seed, mode: mode, mail: mail, t: Date.now(),
                lim: Number(cfg.limit_sec), p: !!practice };
-  if (rvCtx) cache_().put('rvctx_' + sess.n, JSON.stringify(rvCtx), TTL.session);
+  // 出題範囲は token に入れる。採点は token だけで同じ問題列を作り直せる（途中で既習設定や成績が変わっても）
+  if (rvCtx) sess.rv = { g: rvCtx.grade, p: rvCtx.pairs, w: rvCtx.weak, u: rvCtx.upcoming };
   var token = makeToken_(sess);
   // キャッシュは「まだ記録していない」の速い印。消えていても token だけで採点できる
   cache_().put('sess_' + sess.n, '1', TTL.session);
@@ -1376,9 +1384,8 @@ function submitSession(token, items) {
 
   var q;
   if (UNIT.isReview) {
-    var rvRaw = s.n ? cache_().get('rvctx_' + s.n) : null;
-    var rvCtx = rvRaw ? JSON.parse(rvRaw) : buildReviewContext_(c, mail, s.mode);
-    q = reviewQueueFromCtx_(s.seed, s.mode, QN, rvCtx);
+    if (!s.rv) return { ok: false, code: 'bad', msg: '記録できませんでした。' };
+    q = reviewQueueFromCtx_(s.seed, s.mode, QN, { grade: s.rv.g, pairs: s.rv.p || [], weak: s.rv.w || [], upcoming: s.rv.u || [] });
   } else {
     q = genQueue_(s.seed, s.mode, QN);
   }
@@ -1991,7 +1998,7 @@ function getConfigForUI() {
   writeMeta_();   // ハブの横断分析が読む。中身が同じなら書かない
   return { config: config_(), where: where_(), ver: ENGINE_VER,
            warnings: unitCheck_(),
-           unit: { id: UNIT.id, title: UNIT.title,
+           unit: { id: UNIT.id, title: UNIT.title, isReview: !!UNIT.isReview,
            modes: UNIT.modes, types: UNIT.types,
            settings: UNIT.settings || [],
            tips: UNIT.tips || '',
@@ -4813,11 +4820,11 @@ function buildReviewContext_(c, mail, mode) {
   });
   var weak = [], upcoming = [];
   if (Number(mode) === 2 && c) {
-    var st = reviewFactsFor_(c, mail, learned);
+    var st = reviewFactsCached_(c, mail, learned);
     weak = st.weakSkills || [];
     upcoming = st.upcomingSkills || [];
   }
-  return { grade: grade, pairs: pairs, weak: weak, upcoming: upcoming };
+  return { grade: grade, pairs: pairs, weak: weak, upcoming: upcoming, guest: !c };
 }
 
 /** 元単元の出題オブジェクトに、1問ごとの描画・採点メタ情報を載せて包む */
@@ -4849,8 +4856,8 @@ function wrapReviewItem_(it, srcUnit, srcMode) {
 /** スナップショットから1問生成する（完全ランダム / にがてランダム＋不足時補充） */
 function reviewGenFromCtx_(rand, mode, rvCtx) {
   var pairs = (rvCtx && rvCtx.pairs) || [];
-  if (!pairs.length) {
-    // 既習設定が0件のときの安全なフォールバック（同学年単元の先頭モード1）
+  if (!pairs.length && rvCtx && rvCtx.guest) {
+    // おためし（名簿外）は既習設定が無いので、同学年単元の先頭モードで見せる
     var allU = reviewUnits_((rvCtx && rvCtx.grade) || UNIT.grade);
     if (allU.length && UNIT_DEFS[allU[0]].modes && UNIT_DEFS[allU[0]].modes.length) {
       pairs = [[allU[0], Number(UNIT_DEFS[allU[0]].modes[0].id)]];
@@ -4894,20 +4901,6 @@ function reviewGenFromCtx_(rand, mode, rvCtx) {
   return wrapReviewItem_(it, srcUnit, srcMode);
 }
 
-/** Unit.gs の gen から呼ばれるフォールバック入口 */
-function reviewGen_(rand, mode) {
-  var units = reviewUnits_(UNIT.grade);
-  if (!units.length) return null;
-  var pairs = [];
-  units.forEach(function (id) {
-    var u = UNIT_DEFS[id];
-    (u.modes || []).forEach(function (m) {
-      if (!m.pair) pairs.push([id, Number(m.id)]);
-    });
-  });
-  return reviewGenFromCtx_(rand, mode, { grade: UNIT.grade, pairs: pairs, weak: [], upcoming: [] });
-}
-
 /** 完全ランダム（直前問題の除外を行わず予測不可能性を最大化）で n 問作る */
 function reviewQueueFromCtx_(seed, mode, n, rvCtx) {
   var rand = rng_(seed), out = [];
@@ -4918,9 +4911,50 @@ function reviewQueueFromCtx_(seed, mode, n, rvCtx) {
   return out;
 }
 
+/** 学習BASEの集計は重いので、児童ごとに短くキャッシュする（起動・開始・練習で使い回す） */
+var RV_FACTS_TTL_ = 300;
+function reviewFactsCached_(c, mail, learned) {
+  var key = 'rvf_' + mail + '_' + Object.keys(learned || {}).sort().join(',');
+  if (key.length > 240) key = 'rvf_' + mail + '_' + sign_(key).slice(0, 20);
+  var hit = cache_().get(key);
+  if (hit) return JSON.parse(hit);
+  var st = reviewFactsFor_(c, mail, learned);
+  try { cache_().put(key, JSON.stringify(st), RV_FACTS_TTL_); } catch (e) {}
+  return st;
+}
+
+/** むせいげんの出題範囲。児童×モードでキャッシュする */
+function reviewPracticeCtx_(c, mail, mode) {
+  var key = 'rvpc_' + mail + '_' + mode;
+  var hit = cache_().get(key);
+  if (hit) return JSON.parse(hit);
+  var ctx = buildReviewContext_(c, mail, mode);
+  cache_().put(key, JSON.stringify(ctx), RV_FACTS_TTL_);
+  return ctx;
+}
+
+/** むせいげんの1問。採点の正本（答え・単元・型）をサーバーに控え、画面には控えの番号だけ渡す */
+function reviewPracticeItem_(it, mail) {
+  var ans = it.f.map(function (k) { return it.ans[k]; });
+  var pid = Utilities.getUuid().slice(0, 12);
+  var m = it.meta || {};
+  cache_().put('rvp_' + mail + '_' + pid, JSON.stringify({
+    u: m.srcUnit, t: m.origT, tag: String(it.tag || ''), f: it.f, ans: it.ans,
+    ao: m.answerOrder || null, sc: m.scale || null, bt: !!m.byTotal
+  }), TTL.session);
+  return {
+    ok: true, q: it.q, f: it.f, ans: ans,
+    ruler: it.ruler || null, t: it.t || null, dial: it.dial || null,
+    rows: it.rows || null, veil: (it.veil == null ? null : it.veil),
+    fig: it.fig || null, col: it.col ? 1 : 0,
+    meta: it.meta || null, pid: pid
+  };
+}
+
 /**
  * 復習TA「むせいげん」モードの記録保存。
- * items: [{ srcUnit, srcMode, origT, q, tag, a, tries, hit, firstTry, tk }]
+ * items: [{ pid, h: [[答え...], ...（打った順）], tk }]
+ * 正誤はサーバーの控えで判定する（画面の申告は使わない）。控えの無い・使用済みの問題は記録しない。
  */
 function submitReviewPractice(mode, items) {
   var mail = email_();
@@ -4931,29 +4965,32 @@ function submitReviewPractice(mode, items) {
 
   var allowed = {};
   reviewUnits_(UNIT.grade).forEach(function (id) { allowed[id] = true; });
-  var lbItems = [];
-  for (var i = 0; i < Math.min(items.length, 100); i++) {
-    var it = items[i];
-    if (!it) continue;
-    var uid = String(it.srcUnit || '');
-    var origT = String(it.origT || '');
-    if (!allowed[uid] || !origT) continue;
+  var cache = cache_(), lbItems = [];
+  var keys = items.slice(0, 100).map(function (it) { return it && it.pid ? 'rvp_' + mail + '_' + String(it.pid) : ''; });
+  var got = cache.getAll(keys.filter(String));
+  for (var i = 0; i < keys.length; i++) {
+    var raw = keys[i] && got[keys[i]];
+    if (!raw) continue;
+    var pv = JSON.parse(raw);
+    if (!allowed[pv.u] || !pv.t) continue;
+    var hist = Array.isArray(items[i].h) ? items[i].h.slice(0, 20) : [];
+    if (!hist.length) continue;
+    var qq = { f: pv.f, ans: pv.ans, meta: { answerOrder: pv.ao, scale: pv.sc } };
+    var hit = match_(hist[hist.length - 1], qq, pv.bt);
+    var ok = hist.length === 1 && hit;
     var o = {
-      i: i,
-      q: String(it.tag || ''),
-      t: origT,
-      a: String(it.a || ''),
-      tries: Math.max(1, Number(it.tries) || 1),
-      hit: !!it.hit,
-      ok: !!it.firstTry,
-      skill: 'math/' + uid + '/' + origT
+      i: lbItems.length, q: pv.tag, t: pv.t,
+      a: [].concat(hist[hist.length - 1]).join('/'),
+      tries: hist.length, hit: hit, ok: ok,
+      skill: 'math/' + pv.u + '/' + pv.t
     };
-    var tk = Number(it.tk) || 0;
-    if (o.ok && tk > 0) o.first = tk;
+    var tk = Number(items[i].tk) || 0;
+    if (ok && tk > 0) o.first = tk;
     lbItems.push(o);
   }
+  keys.forEach(function (k) { if (k) cache.remove(k); });   // 同じ問題を2度記録しない
   if (!lbItems.length) return { ok: true, saved: 0 };
 
-  var ok = lbWriteSession_({ mode: Number(mode) || 1 }, mail, true, lbItems);
-  return { ok: true, saved: ok ? lbItems.length : 0 };
+  var w = lbWriteSession_({ mode: Number(mode) || 1 }, mail, true, lbItems);
+  return { ok: true, saved: w ? lbItems.length : 0 };
 }

@@ -502,6 +502,31 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 @media(max-width:760px){#figTog{left:calc(1rem + 9.5em + .6rem);transform:none}#start.figmode{padding-left:1.3rem}#menuFig{width:100%;opacity:.22;pointer-events:none;z-index:-1}#menuFigNum{display:none}}
 @media(max-height:570px){.prime-diagram{height:32vh}.prime-main{min-height:120px}.prime-value{font-size:72px}#play.prime-mode .stage{padding-top:42px;bottom:12px}.prime-current{padding:5px 0;min-height:36px}}
 @media(max-width:480px){#play.prime-mode .stage{padding-left:12px;padding-right:12px}.prime-main{gap:8px}.prime-origin{font-size:13px}#play.prime-mode .stage{width:58%;padding-left:6px;padding-right:6px}#play.prime-mode #primeKeys{width:42%;gap:5px;padding:6px}.prime-main{grid-template-columns:1fr;min-height:0}.prime-diagram{height:25vh}#primeKeys button{font-size:20px}.prime-current{font-size:17px}.prime-previous{font-size:15px}.prime-value{font-size:72px}}
+/* ---- 復習TA：自分の学習結果・結果画面の単元別内訳 ---- */
+.rv-box{width:min(680px,94vw);margin:.8rem auto .2rem;background:rgba(255,255,255,.92);border:1.5px solid var(--line,#e2e8f0);border-radius:16px;padding:.8rem .95rem;box-shadow:0 4px 16px rgba(15,23,42,.06);text-align:left}
+.rv-head{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin-bottom:.5rem}
+.rv-head .rv-t{font-weight:800;font-size:.95rem;color:#1e293b}
+.rv-head .rv-sub{font-size:.76rem;color:var(--mute,#64748b)}
+.rv-note{font-size:.82rem;color:var(--mute,#64748b);padding:.3rem 0}
+.rv-list{display:flex;flex-direction:column;gap:.35rem;max-height:220px;overflow-y:auto}
+.rv-unit{border:1px solid var(--line,#e2e8f0);border-radius:10px;background:#fff;overflow:hidden}
+.rv-unit-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.48rem .7rem;border:0;background:transparent;cursor:pointer;font:inherit;text-align:left}
+.rv-unit-btn:hover{background:#f8fafc}
+.rv-uname{font-weight:700;font-size:.86rem;color:#1e293b;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-acc{font-size:.74rem;color:var(--mute,#94a3b8);min-width:2.6rem;text-align:right}
+.rv-badge{font-size:.72rem;font-weight:700;padding:.14rem .5rem;border-radius:999px;white-space:nowrap}
+.rv-badge.good{background:#dcfce7;color:#166534}
+.rv-badge.weak{background:#fee2e2;color:#b91c1c}
+.rv-badge.learning{background:#fef3c7;color:#92400e}
+.rv-badge.upcoming{background:#f1f5f9;color:#475569}
+.rv-types[hidden]{display:none}
+.rv-types{padding:.3rem .7rem .55rem;border-top:1px dashed var(--line,#e2e8f0);display:flex;flex-wrap:wrap;gap:.35rem}
+.rv-tchip{display:inline-flex;align-items:center;gap:.3rem;font-size:.74rem;padding:.18rem .45rem;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0}
+.rv-tchip .rv-acc{min-width:auto}
+.rv-breakdown{width:min(460px,92vw);margin:.8rem auto 0;background:rgba(255,255,255,.9);border:1.5px solid var(--line,#e2e8f0);border-radius:14px;padding:.65rem .85rem;text-align:left}
+.rv-breakdown .rv-bt{font-weight:800;font-size:.84rem;color:#334155;margin-bottom:.4rem}
+.rv-brow{display:flex;align-items:center;justify-content:space-between;font-size:.84rem;padding:.2rem 0;border-bottom:1px dashed #e2e8f0}
+.rv-brow:last-child{border-bottom:0}
 </style>
 </head>
 <body>
@@ -523,6 +548,7 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
   <div class="apptitle">よみこみ中<span class="ldots" aria-hidden="true"></span></div>
   <div class="timelede" id="timelede">1回 60びょう</div>
   <div class="grid" id="modeGrid"></div>
+  <div id="rvStatsBox" class="rv-box" hidden></div>
   <div class="hint" id="startHint">よみこみ中<span class="ldots" aria-hidden="true"></span></div>
   <div class="prow">
     <button class="pbtn" id="toPractice">
@@ -643,6 +669,7 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
     <div class="stat"><b id="acc">0%</b><span>せいとうりつ</span></div>
     <div class="stat"><b id="best" class="best">0</b><span id="bestLbl">ハイスコア</span></div>
   </div>
+  <div id="rvBreakdown" class="rv-breakdown" hidden></div>
   <div class="hint"><span class="tap" data-act="again">Enter でもう1回</span>
     &nbsp;·&nbsp; <span class="tap" data-back="1">Esc でもどる</span></div>
   <div class="saving" id="saving"></div>
@@ -715,7 +742,107 @@ var OPS = {'+':'+', '-':'−', '×':'×', '÷':'÷', '=':'='};
 /* キュー項目（サーバーが packQueue_ で組み立てる1問の配列）の位置づけ。
    写し元は common/Core.gs の QI_ — contract.test.cjs が一致を検査する。
    添字はここから引く（x[QI.F] のように）。配列の並び自体は変えない */
-var QI = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9 };
+var QI = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9, META:10 };
+var IS_REVIEW = false, RV_READY = true, RV_STATS = null, RV_LEARNED_N = 0, rvSessMap = {}, rvPracBuf = [];
+var RV_STATUS_LBL = { good: 'とくい', weak: 'もっとれんしゅう', learning: 'れんしゅう中', upcoming: 'これから' };
+
+function applyQuestionMeta_(q){
+  if(!IS_REVIEW || !q || !q.meta) return;
+  var m = q.meta;
+  UNITS = m.units || {};
+  DIGITCAP = m.digitCap || {};
+  SCALE = m.scale || {};
+  GLYPH = m.glyph || {};
+  SLOTCOLOR = m.slotColor || {};
+  COLDIR_OK = !!m.colDir;
+  INTERACTION = m.interaction || null;
+}
+function rvRecordBreakdown_(q, hit){
+  if(!IS_REVIEW || !q || !q.meta) return;
+  var uid = q.meta.srcUnit || 'other';
+  var row = rvSessMap[uid] || (rvSessMap[uid] = { title: q.meta.srcTitle || uid, ok: 0, n: 0 });
+  row.n++;
+  if(hit) row.ok++;
+}
+function renderRvBreakdown_(){
+  var el = $('rvBreakdown');
+  if(!el) return;
+  var keys = Object.keys(rvSessMap);
+  if(!IS_REVIEW || !keys.length){ el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  el.innerHTML = '<div class="rv-bt">こんかいの たんげんべつ</div>' + keys.map(function(k){
+    var r = rvSessMap[k];
+    return '<div class="rv-brow"><span>' + esc(r.title) + '</span><span><b>' + r.ok + '</b> / ' + r.n + ' もん</span></div>';
+  }).join('');
+}
+function rvPracPush_(q, hit, firstTry, tk){
+  if(!IS_REVIEW || !practice || pRecorded || !q || !q.meta || !SRV || CFG.guest) return;
+  if(!q.pid) return;
+  // 正誤はサーバーが控えで決める。送るのは控えの番号と打った答えの順だけ
+  rvPracBuf.push({ pid: q.pid, h: curAns.slice(0, 20), tk: Number(tk) || 0 });
+  if(rvPracBuf.length >= 10) rvPracFlush_();
+}
+function rvPracFlush_(){
+  if(!IS_REVIEW || !rvPracBuf.length || !SRV || CFG.guest) return;
+  var batch = rvPracBuf.splice(0, rvPracBuf.length);
+  google.script.run.withFailureHandler(function(){
+    // 失敗時は次の機会に送るため先頭に戻す
+    rvPracBuf = batch.concat(rvPracBuf).slice(0, 100);
+  }).submitReviewPractice(pMode || 1, batch);
+}
+window.addEventListener('pagehide', function(){ if(IS_REVIEW && rvPracBuf.length) rvPracFlush_(); });
+/* 復習TAで出せる問題が無い時（単元ごとに配った・既習が未設定）は始めない。理由は開始画面の枠に出ている */
+function rvCanPlay_(){ return !IS_REVIEW || (RV_READY && RV_LEARNED_N > 0) || !!CFG.guest; }
+function renderReviewStats_(){
+  var el = $('rvStatsBox');
+  if(!el) return;
+  if(!IS_REVIEW){ el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  var st = RV_STATS;
+  if(!RV_READY){
+    el.innerHTML = '<div class="rv-note">この ページでは ふくしゅうが できません。せんせいに つたえてね。</div>';
+    return;
+  }
+  if(!RV_LEARNED_N){
+    el.innerHTML = '<div class="rv-head"><span class="rv-t">じぶんの がくしゅうけっか</span></div>' +
+      '<div class="rv-note">せんせいが まだ きしゅうたんげんを せってい していません。</div>';
+    return;
+  }
+  var units = (st && st.units) || [];
+  var total = (st && st.totalAnswers) || 0;
+  var html = '<div class="rv-head"><span class="rv-t">じぶんの がくしゅうけっか</span>' +
+    '<span class="rv-sub">これまでの ぜんぶ：' + total + ' もん</span></div>';
+  if(!units.length){
+    html += '<div class="rv-note">まだ きろくが すくないよ。もんだいに ちょうせん しよう！</div>';
+  }else{
+    html += '<div class="rv-list">' + units.map(function(u, idx){
+      var lbl = RV_STATUS_LBL[u.status] || 'これから';
+      var accTxt = (u.acc == null) ? '' : (u.acc + '%');
+      var tHtml = (u.types || []).map(function(tp){
+        var tl = RV_STATUS_LBL[tp.status] || 'これから';
+        var ta = (tp.acc == null) ? '' : (tp.acc + '%');
+        return '<span class="rv-tchip"><span>' + esc(tp.label) + '</span>' +
+          '<span class="rv-badge ' + tp.status + '">' + tl + '</span>' +
+          (ta ? '<span class="rv-acc">' + ta + '</span>' : '') + '</span>';
+      }).join('');
+      return '<div class="rv-unit">' +
+        '<button type="button" class="rv-unit-btn" data-rv-idx="' + idx + '">' +
+        '<span class="rv-uname">' + esc(u.title) + '</span>' +
+        (accTxt ? '<span class="rv-acc">' + accTxt + '</span>' : '') +
+        '<span class="rv-badge ' + u.status + '">' + lbl + '</span>' +
+        '</button>' +
+        '<div class="rv-types" id="rvT_' + idx + '" hidden>' + tHtml + '</div>' +
+        '</div>';
+    }).join('') + '</div>';
+  }
+  el.innerHTML = html;
+  el.querySelectorAll('.rv-unit-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var tEl = $('rvT_' + btn.getAttribute('data-rv-idx'));
+      if(tEl) tEl.hidden = !tEl.hidden;
+    });
+  });
+}
 
 var CFG = {limitSec:60, missLimit:3, guest:false, open:{}};
 var BEST = {}, MEDAL = {}, STARS = {}, PBEST = {};
@@ -2729,6 +2856,7 @@ function renderMenu(){
   floorSync();
 }
 function openPractice(){
+  if(!rvCanPlay_()) return;   // 復習TAで出せる問題が無い。理由は開始画面の枠に出ている
   var vis = visibleModes();
   if(!vis.length){
     // 本番と同じ理由で空になる。ここだけ白い画面にすると、押した児童が戻り方に迷う
@@ -3272,6 +3400,7 @@ function rowTokHtml_(q, tok, next){
 function draw(){
   if(primeMode_()){ primeDraw_(); return; }
   var q = queue[qi];
+  applyQuestionMeta_(q);
 
   var rhs = '';
   q.f.forEach(function(unit, i){ rhs += slotSpan_(q, i) + unitSpan(unit); });
@@ -3421,6 +3550,15 @@ function showMiss(){
  * 宣言が無ければ null を返し、呼び出し側が単元非依存の既定値にフォールバックする。
  */
 function digitCap_(m, t, unit){
+  var q = queue[qi];
+  if(q && q.meta){
+    var sm = q.meta.srcMode;
+    var ot = q.meta.origT;
+    var rByType = ot && DIGITCAP[ot];
+    if(rByType && rByType[unit]) return rByType[unit];
+    var rByMode = DIGITCAP[sm];
+    return (rByMode && rByMode[unit]) || null;
+  }
   var byType = t && DIGITCAP[t];
   if(byType && byType[unit]) return byType[unit];
   var byMode = DIGITCAP[m];
@@ -3486,6 +3624,8 @@ function submit(){
     // 次の問題の描画は1msも遅れない
     // （遅らせると60秒あたりの問題数が減り、過去のベストと比べられなくなる）
     if(isPick_(q)) pickOk_(q); else ghostAnswer_(q);
+    rvRecordBreakdown_(q, true);
+    if(practice && !pRecorded) rvPracPush_(q, true, curAns.length === 1, 0);
     if(!practice || pRecorded) pushItem();
     miss = 0;
     nextQuestion();
@@ -3518,6 +3658,8 @@ function submit(){
       locked = false;
       setHelp();
       if(miss >= CFG.missLimit){
+        rvRecordBreakdown_(q, false);
+        if(practice && !pRecorded) rvPracPush_(q, false, false, 0);
         if(!practice || pRecorded) pushItem();
         miss = 0; nextQuestion();
       }else{
@@ -3780,7 +3922,7 @@ function pFetchOne_(){
       r.f.forEach(function(u, i){ a[u] = r.ans[i]; });
       // キュー項目の形は packQueue_（Core.gs の QI_）と同じ。こちらはキーで届く
       pBuf.push({q:r.q, f:r.f, ans:a, ruler:r.ruler||null, t:r.t||null, dial:r.dial||null,
-                 rows:r.rows||null, veil:(r.veil == null ? null : r.veil), fig:r.fig||null, col:!!r.col});
+                 rows:r.rows||null, veil:(r.veil == null ? null : r.veil), fig:r.fig||null, col:!!r.col, meta:r.meta||null, pid:r.pid||null});
       pDiag_('れんしゅうの 1もんの おうふく ' + (Date.now() - t0) + 'ms');
     }else{ pFail++; }
   }).withFailureHandler(function(){ if(gen !== pGen) return; pFetching = Math.max(0, pFetching - 1); pFail++; })
@@ -3845,7 +3987,7 @@ function beginPractice(timed){
         x[QI.F].forEach(function(u, i){ a[u] = x[QI.ANS][i]; });
         return {q:x[QI.Q], f:x[QI.F], ans:a, ruler:x[QI.RULER]||null, t:x[QI.T]||null, dial:x[QI.DIAL]||null,
                 rows:x[QI.ROWS]||null, veil:(x[QI.VEIL] == null ? null : x[QI.VEIL]), fig:x[QI.FIG]||null,
-                col:!!x[QI.COL]};
+                col:!!x[QI.COL], meta:x[QI.META]||null};
       });
       qi = 0; clearTyped(); ready = true;
       if(r.coop) COOP = r.coop;                    // 開いたまま協力モードが始まっても、次の本番で印が出る
@@ -3919,6 +4061,7 @@ function finishPractice(){
 
 function begin(m){
   if(!CFG.open[m] || isLocked(m)) return;
+  if(!rvCanPlay_()) return;
   primeReset_();
   practice=false; pTimed=false; pRecorded=false;
   document.body.classList.remove('practice-result');
@@ -3937,7 +4080,7 @@ function begin(m){
         x[QI.F].forEach(function(u, i){ a[u] = x[QI.ANS][i]; });
         return {q:x[QI.Q], f:x[QI.F], ans:a, ruler:x[QI.RULER]||null, t:x[QI.T]||null, dial:x[QI.DIAL]||null,
                 rows:x[QI.ROWS]||null, veil:(x[QI.VEIL] == null ? null : x[QI.VEIL]), fig:x[QI.FIG]||null,
-                col:!!x[QI.COL]};
+                col:!!x[QI.COL], meta:x[QI.META]||null};
       });
       ready = true; clearTyped();
       if(r.coop){ COOP = r.coop; coopBadge_(); }
@@ -3950,7 +4093,7 @@ function begin(m){
     token=''; ready=true; clearTyped();
   }
 
-  qi=0; correct=0; attempts=0; miss=0; locked=false; items=[]; curAns=[];
+  qi=0; correct=0; attempts=0; miss=0; locked=false; items=[]; curAns=[]; rvSessMap={};
   countEl.textContent='0';
   $('playMedal').textContent = MEDAL[m] || '';
   barEl.classList.remove('low'); barEl.style.transform='scaleX(1)';
@@ -4033,6 +4176,7 @@ function finish(){
   $('acc').textContent = attempts ? Math.round(correct/attempts*100)+'%' : '0%';
   $('best').textContent = Math.max(BEST[m], correct);
   $('rank').textContent = '';
+  renderRvBreakdown_();
   show('result');
 
   if(!SRV){
@@ -4085,6 +4229,7 @@ function goBack(){
     show(practice ? (pTimed ? 'ptime' : 'ptype') : 'start');
   }else if(scr === 'play'){
     cancelAnimationFrame(raf);
+    if(practice && !pRecorded) rvPracFlush_();
     show(practice ? (pTimed ? 'ptime' : 'ptype') : 'start');
   }
 }
@@ -4236,6 +4381,11 @@ function applyBoot(r, live){
   COLDIR_OK = !!r.unit.colDir;
   COLDIR = 'R';
   if(COLDIR_OK){ try { if(localStorage.getItem('coldir:' + APP_ID) === 'L') COLDIR = 'L'; } catch (e) {} }
+  IS_REVIEW = !!r.unit.isReview;
+  RV_READY = r.unit.reviewReady !== false;
+  RV_STATS = r.reviewStats || null;
+  RV_LEARNED_N = Number(r.reviewLearnedCount) || 0;
+  renderReviewStats_();
   document.body.classList.toggle('special-unit',r.unit.category === 'special');
   primeKeys_();
   UNITS = r.unit.units || {};

@@ -43,11 +43,12 @@ UNIT_DEFS['review3'] = {
     '・1問ごとに元の単元のスキル（<code>math/&lt;単元&gt;/&lt;型&gt;</code>）として学習BASEに記録されます。<br>' +
     '・むせいげんモードでも記録を保存します（本番3分の自己ベストとは別扱い）。',
 
+  /**
+   * 出題の正本は Core.gs の reviewGenFromCtx_（isReview の単元はそちらを通る）。
+   * これは契約検査と単体読込用の決まった1問で、児童には出ない。
+   * 単元ごとに配ったプロジェクトでは同学年の単元が無いので、復習TAは出題しない（まとめた版 dist/multi でだけ動く）。
+   */
   gen: function (rand, mode) {
-    if (typeof reviewGen_ === 'function') {
-      var r = reviewGen_(rand, mode);
-      if (r) return r;
-    }
     var a = 2 + Math.floor(rand() * 8);
     var b = 2 + Math.floor(rand() * 8);
     return {

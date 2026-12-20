@@ -519,6 +519,7 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 .rv-badge.weak{background:#fee2e2;color:#b91c1c}
 .rv-badge.learning{background:#fef3c7;color:#92400e}
 .rv-badge.upcoming{background:#f1f5f9;color:#475569}
+.rv-types[hidden]{display:none}
 .rv-types{padding:.3rem .7rem .55rem;border-top:1px dashed var(--line,#e2e8f0);display:flex;flex-wrap:wrap;gap:.35rem}
 .rv-tchip{display:inline-flex;align-items:center;gap:.3rem;font-size:.74rem;padding:.18rem .45rem;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0}
 .rv-tchip .rv-acc{min-width:auto}
@@ -742,7 +743,7 @@ var OPS = {'+':'+', '-':'−', '×':'×', '÷':'÷', '=':'='};
    写し元は common/Core.gs の QI_ — contract.test.cjs が一致を検査する。
    添字はここから引く（x[QI.F] のように）。配列の並び自体は変えない */
 var QI = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9, META:10 };
-var IS_REVIEW = false, RV_STATS = null, RV_LEARNED_N = 0, rvSessMap = {}, rvPracBuf = [];
+var IS_REVIEW = false, RV_READY = true, RV_STATS = null, RV_LEARNED_N = 0, rvSessMap = {}, rvPracBuf = [];
 var RV_STATUS_LBL = { good: 'とくい', weak: 'もっとれんしゅう', learning: 'れんしゅう中', upcoming: 'これから' };
 
 function applyQuestionMeta_(q){
@@ -776,17 +777,9 @@ function renderRvBreakdown_(){
 }
 function rvPracPush_(q, hit, firstTry, tk){
   if(!IS_REVIEW || !practice || pRecorded || !q || !q.meta || !SRV || CFG.guest) return;
-  rvPracBuf.push({
-    srcUnit: q.meta.srcUnit,
-    srcMode: q.meta.srcMode,
-    origT: q.meta.origT,
-    tag: q.q ? String(q.q.join('')) : '',
-    a: curAns.length ? curAns[curAns.length - 1].join('/') : '',
-    tries: Math.max(1, curAns.length),
-    hit: !!hit,
-    firstTry: !!firstTry,
-    tk: Number(tk) || 0
-  });
+  if(!q.pid) return;
+  // 正誤はサーバーが控えで決める。送るのは控えの番号と打った答えの順だけ
+  rvPracBuf.push({ pid: q.pid, h: curAns.slice(0, 20), tk: Number(tk) || 0 });
   if(rvPracBuf.length >= 10) rvPracFlush_();
 }
 function rvPracFlush_(){
@@ -798,12 +791,18 @@ function rvPracFlush_(){
   }).submitReviewPractice(pMode || 1, batch);
 }
 window.addEventListener('pagehide', function(){ if(IS_REVIEW && rvPracBuf.length) rvPracFlush_(); });
+/* 復習TAで出せる問題が無い時（単元ごとに配った・既習が未設定）は始めない。理由は開始画面の枠に出ている */
+function rvCanPlay_(){ return !IS_REVIEW || (RV_READY && RV_LEARNED_N > 0) || !!CFG.guest; }
 function renderReviewStats_(){
   var el = $('rvStatsBox');
   if(!el) return;
   if(!IS_REVIEW){ el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
   var st = RV_STATS;
+  if(!RV_READY){
+    el.innerHTML = '<div class="rv-note">この ページでは ふくしゅうが できません。せんせいに つたえてね。</div>';
+    return;
+  }
   if(!RV_LEARNED_N){
     el.innerHTML = '<div class="rv-head"><span class="rv-t">じぶんの がくしゅうけっか</span></div>' +
       '<div class="rv-note">せんせいが まだ きしゅうたんげんを せってい していません。</div>';
@@ -2857,6 +2856,7 @@ function renderMenu(){
   floorSync();
 }
 function openPractice(){
+  if(!rvCanPlay_()) return;   // 復習TAで出せる問題が無い。理由は開始画面の枠に出ている
   var vis = visibleModes();
   if(!vis.length){
     // 本番と同じ理由で空になる。ここだけ白い画面にすると、押した児童が戻り方に迷う
@@ -3551,7 +3551,7 @@ function showMiss(){
  */
 function digitCap_(m, t, unit){
   var q = queue[qi];
-  if(IS_REVIEW && q && q.meta){
+  if(q && q.meta){
     var sm = q.meta.srcMode;
     var ot = q.meta.origT;
     var rByType = ot && DIGITCAP[ot];
@@ -3922,7 +3922,7 @@ function pFetchOne_(){
       r.f.forEach(function(u, i){ a[u] = r.ans[i]; });
       // キュー項目の形は packQueue_（Core.gs の QI_）と同じ。こちらはキーで届く
       pBuf.push({q:r.q, f:r.f, ans:a, ruler:r.ruler||null, t:r.t||null, dial:r.dial||null,
-                 rows:r.rows||null, veil:(r.veil == null ? null : r.veil), fig:r.fig||null, col:!!r.col, meta:r.meta||null});
+                 rows:r.rows||null, veil:(r.veil == null ? null : r.veil), fig:r.fig||null, col:!!r.col, meta:r.meta||null, pid:r.pid||null});
       pDiag_('れんしゅうの 1もんの おうふく ' + (Date.now() - t0) + 'ms');
     }else{ pFail++; }
   }).withFailureHandler(function(){ if(gen !== pGen) return; pFetching = Math.max(0, pFetching - 1); pFail++; })
@@ -4061,6 +4061,7 @@ function finishPractice(){
 
 function begin(m){
   if(!CFG.open[m] || isLocked(m)) return;
+  if(!rvCanPlay_()) return;
   primeReset_();
   practice=false; pTimed=false; pRecorded=false;
   document.body.classList.remove('practice-result');
@@ -4381,6 +4382,7 @@ function applyBoot(r, live){
   COLDIR = 'R';
   if(COLDIR_OK){ try { if(localStorage.getItem('coldir:' + APP_ID) === 'L') COLDIR = 'L'; } catch (e) {} }
   IS_REVIEW = !!r.unit.isReview;
+  RV_READY = r.unit.reviewReady !== false;
   RV_STATS = r.reviewStats || null;
   RV_LEARNED_N = Number(r.reviewLearnedCount) || 0;
   renderReviewStats_();

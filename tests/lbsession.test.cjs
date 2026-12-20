@@ -25,7 +25,7 @@ const cat = ctx.tamathCatalog_();
 assert.equal(cat.app, 'tamath');
 const keys = cat.skills.map(s => s.key);
 assert.equal(new Set(keys).size, keys.length);
-const nTypes = unitNames().reduce((n, u) => { ctx.useUnit_(u); return n + Object.keys(ctx.UNIT.types || {}).length; }, 0);
+const nTypes = unitNames().reduce((n, u) => { ctx.useUnit_(u); return n + (ctx.UNIT.isReview ? 0 : Object.keys(ctx.UNIT.types || {}).length); }, 0);   // 復習TAは元単元の型で記録するので目録に載せない
 assert.equal(keys.length, nTypes);
 assert.ok(keys.some(k => k.startsWith('math/kuku/')));
 assert.ok(cat.skills.every(s => s.label && !/タイムアタック/.test(s.label)), '名前にタイムアタックを入れない');
