@@ -568,6 +568,17 @@ details.cadv .pick{min-width:4.5rem}
     </div>
   </div>
 
+  <!-- 復習TA専用：既習の単元・モード（新単元追加時に自動で列が増える。既定はすべて OFF） -->
+  <div class="box" id="rvLearnedBox" style="display:none;margin-top:1rem">
+    <div class="boxhead"><h2>既習の単元・モード（復習TAの出題範囲）</h2></div>
+    <p class="stat" style="margin:.2rem 0 .6rem">チェックを入れた単元・モードだけが、そのクラスの「ぜんぶランダム」「にがてランダム」に出題されます。新しい単元が追加された時は未チェック（OFF）で並びます。</p>
+    <div id="rvLearnedWrap" style="overflow-x:auto"></div>
+    <div class="bar">
+      <button id="rvLearnedSave" class="bkey go" type="button">既習設定を保存</button>
+      <span class="stat" id="rvLearnedStat"></span>
+    </div>
+  </div>
+
   </div><!-- /pageMode -->
 
   <div id="pageSet" style="display:none">
@@ -1377,6 +1388,60 @@ $('clsSave').onclick = function(){
     return ((r && r.msg) || r) + '（次に開いた児童から反映）';
   });
 };
+
+/* ---- 復習TA専用：既習の単元・モード設定 ---- */
+var RVL = null;
+function loadReviewLearned(){
+  google.script.run.withSuccessHandler(function(r){
+    if(!r || !r.ok) return;
+    RVL = r;
+    $('rvLearnedBox').style.display = '';
+    renderReviewLearned();
+  }).withFailureHandler(function(){ /* 通常単元や未対応環境では何もしない */ }).listReviewLearned();
+}
+function renderReviewLearned(){
+  var wrap = $('rvLearnedWrap');
+  if(!wrap || !RVL) return;
+  var cols = [];
+  (RVL.catalog || []).forEach(function(u){
+    (u.modes || []).forEach(function(m){
+      cols.push({ key: u.unitId + ':' + m.id, unit: u.title, name: m.name });
+    });
+  });
+  if(!cols.length){
+    wrap.innerHTML = '<div class="stat">同学年の単元が見つかりませんでした。</div>';
+    return;
+  }
+  var html = '<table><thead><tr><th>クラス</th>' +
+    cols.map(function(c){
+      return '<th style="font-size:.75rem;white-space:nowrap">' + esc(c.unit) + '<br><span style="font-weight:400;color:#64748b">' + esc(c.name) + '</span></th>';
+    }).join('') + '</tr></thead><tbody>';
+  (RVL.classes || []).forEach(function(cl, ci){
+    html += '<tr><td style="white-space:nowrap;font-weight:700">' + esc(cl.cls) + '</td>' +
+      cols.map(function(c){
+        var on = !!(cl.learned && cl.learned[c.key]);
+        return '<td style="text-align:center"><input type="checkbox" data-rv-ci="' + ci + '" data-rv-k="' + esc(c.key) + '"' + (on ? ' checked' : '') + '></td>';
+      }).join('') + '</tr>';
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+$('rvLearnedSave').onclick = function(){
+  if(!RVL) return;
+  var btn = this;
+  var next = (RVL.classes || []).map(function(cl){ return { cls: cl.cls, learned: {} }; });
+  $('rvLearnedWrap').querySelectorAll('input[data-rv-ci]').forEach(function(cb){
+    if(cb.checked){
+      var ci = Number(cb.getAttribute('data-rv-ci'));
+      next[ci].learned[cb.getAttribute('data-rv-k')] = true;
+    }
+  });
+  saveWith_(btn, 'rvLearnedStat', function(run){ run.saveReviewLearned(next); }, function(r){
+    RVL.classes.forEach(function(cl, i){ cl.learned = next[i].learned; });
+    return (r && r.msg) || '保存しました';
+  });
+};
+loadReviewLearned();
 
 /* 一括は押した行のクラスだけに効く。「すべてオン」が全クラスに効くと、
    自分のクラスだけのつもりで他クラスまで変えてしまう */
