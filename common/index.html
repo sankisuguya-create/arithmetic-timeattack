@@ -516,13 +516,17 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 .rv-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem}
 .rv-cell{min-height:5.2rem;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:.25rem;padding:.4rem .25rem;border:1px solid var(--line,#e2e8f0);border-radius:10px;background:#fff;cursor:pointer;font:inherit;text-align:center;line-height:1.5}
 .rv-cell[aria-expanded="true"]{border-color:#334155;box-shadow:inset 0 0 0 1px #334155}
-.rv-uname{font-weight:700;font-size:.8rem;color:#1e293b;word-break:break-all;line-height:2.2}
+.rv-uname{font-weight:700;font-size:.8rem;color:#1e293b;word-break:break-all;line-height:1.4}
 .rv-acc{font-size:.72rem;color:var(--mute,#64748b)}
-.rv-badge{font-size:.7rem;font-weight:700;padding:.1rem .4rem;border-radius:999px;white-space:nowrap;line-height:1.6}
-.rv-badge.good{background:#dcfce7;color:#166534}
-.rv-badge.weak{background:#fee2e2;color:#b91c1c}
-.rv-badge.learning{background:#fef3c7;color:#92400e}
-.rv-badge.upcoming{background:#f1f5f9;color:#475569}
+.rv-sym{display:inline-block;min-width:1.2em;text-align:center;font-size:1.25rem;font-weight:800;line-height:1}
+.rv-sym.good{color:#166534}
+.rv-sym.learning{color:#92400e}
+.rv-sym.weak{color:#b91c1c}
+.rv-sym.upcoming{color:#64748b}
+.rv-tchip .rv-sym{font-size:1rem}
+.rv-legend{display:flex;flex-wrap:wrap;gap:.2rem .9rem;margin:-.1rem 0 .45rem;font-size:.76rem;color:#334155}
+.rv-legend>span{display:inline-flex;align-items:center;gap:.2rem}
+.rv-legend .rv-sym{font-size:1rem}
 .rv-types[hidden]{display:none}
 .rv-types{margin-top:.5rem;padding:.45rem .55rem;border:1px dashed var(--line,#e2e8f0);border-radius:10px;display:flex;flex-wrap:wrap;gap:.35rem;line-height:1.7}
 .rv-tchip{display:inline-flex;align-items:center;gap:.3rem;font-size:.74rem;padding:.18rem .45rem;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0}
@@ -774,6 +778,9 @@ function rvRuby_(t){
   return out;
 }
 var RV_STATUS_LBL = { good: '得意', weak: 'もっと練習', learning: '練習中', upcoming: 'これから' };
+/* 状態は記号で出す。形が違うので色に頼らず見分けられる。意味は見出しの凡例に1回だけ書く */
+var RV_STATUS_SYM = { good: '◎', learning: '○', weak: '△', upcoming: '－' };
+var RV_STATUS_ORDER = ['good', 'learning', 'weak', 'upcoming'];
 /** 同じ学年の単元しか並ばないので、頭の「3ねん」などは落とす */
 function rvTitle_(t){ return String(t || '').replace(/^\s*\d+\s*(ねん|年)\s*/, ''); }
 
@@ -803,8 +810,8 @@ function renderRvBreakdown_(){
   el.hidden = false;
   el.innerHTML = '<div class="rv-bt">' + rvRuby_('今回の 単元別') + '</div><div class="rv-grid">' + keys.map(function(k){
     var r = rvSessMap[k];
-    return '<div class="rv-cell rv-bcell"><span class="rv-uname">' + rvRuby_(rvTitle_(r.title)) + '</span>' +
-      '<span class="rv-bnum"><b>' + r.ok + '</b> / ' + r.n + ' ' + rvRuby_('問') + '</span></div>';
+    return '<div class="rv-cell rv-bcell"><span class="rv-uname">' + esc(rvTitle_(r.title)) + '</span>' +
+      '<span class="rv-bnum"><b>' + r.ok + '</b> / ' + r.n + ' もん</span></div>';   // 2行の単元名にふりがなが重なるので、ここはひらがな
   }).join('') + '</div>';
 }
 function rvPracPush_(q, hit, firstTry, tk){
@@ -848,10 +855,16 @@ function renderReviewStats_(){
     el.innerHTML = html;
     return;
   }
-  function badge(stt){ return '<span class="rv-badge ' + stt + '">' + rvRuby_(RV_STATUS_LBL[stt] || 'これから') + '</span>'; }
+  function badge(stt){
+    stt = RV_STATUS_SYM[stt] ? stt : 'upcoming';
+    return '<span class="rv-sym ' + stt + '" role="img" aria-label="' + RV_STATUS_LBL[stt] + '">' + RV_STATUS_SYM[stt] + '</span>';
+  }
+  html += '<div class="rv-legend">' + RV_STATUS_ORDER.map(function(k){
+    return '<span><span class="rv-sym ' + k + '" aria-hidden="true">' + RV_STATUS_SYM[k] + '</span>' + rvRuby_(RV_STATUS_LBL[k]) + '</span>';
+  }).join('') + '</div>';
   html += '<div class="rv-grid">' + units.map(function(u, idx){
     return '<button type="button" class="rv-cell" data-rv-idx="' + idx + '" aria-expanded="false" aria-controls="rvTypes">' +
-      '<span class="rv-uname">' + rvRuby_(rvTitle_(u.title)) + '</span>' +
+      '<span class="rv-uname">' + esc(rvTitle_(u.title)) + '</span>' +
       (u.acc == null ? '' : '<span class="rv-acc">' + u.acc + '%</span>') + badge(u.status) + '</button>';
   }).join('') + '</div><div class="rv-types" id="rvTypes" hidden></div>';
   el.innerHTML = html;
