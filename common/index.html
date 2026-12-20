@@ -502,7 +502,7 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 @media(max-width:760px){#figTog{left:calc(1rem + 9.5em + .6rem);transform:none}#start.figmode{padding-left:1.3rem}#menuFig{width:100%;opacity:.22;pointer-events:none;z-index:-1}#menuFigNum{display:none}}
 @media(max-height:570px){.prime-diagram{height:32vh}.prime-main{min-height:120px}.prime-value{font-size:72px}#play.prime-mode .stage{padding-top:42px;bottom:12px}.prime-current{padding:5px 0;min-height:36px}}
 @media(max-width:480px){#play.prime-mode .stage{padding-left:12px;padding-right:12px}.prime-main{gap:8px}.prime-origin{font-size:13px}#play.prime-mode .stage{width:58%;padding-left:6px;padding-right:6px}#play.prime-mode #primeKeys{width:42%;gap:5px;padding:6px}.prime-main{grid-template-columns:1fr;min-height:0}.prime-diagram{height:25vh}#primeKeys button{font-size:20px}.prime-current{font-size:17px}.prime-previous{font-size:15px}.prime-value{font-size:72px}}
-/* ---- 復習TA：自分の学習結果・結果画面の単元別内訳 ---- */
+/* ---- 3年生TA：自分の学習結果・結果画面の単元別内訳 ---- */
 .rv-box{width:min(680px,94vw);margin:.8rem auto .2rem;background:rgba(255,255,255,.92);border:1.5px solid var(--line,#e2e8f0);border-radius:16px;padding:.8rem .95rem;box-shadow:0 4px 16px rgba(15,23,42,.06);text-align:left}
 .rv-head{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin-bottom:.5rem}
 .rv-head .rv-t{font-weight:800;font-size:.95rem;color:#1e293b}
@@ -759,7 +759,7 @@ var RV_RUBY = [
   ['十分','じゅうぶん'],['百分','ひゃくぶん'],['分数','ぶんすう'],['小数','しょうすう'],['大小','だいしょう'],['中心','ちゅうしん'],
   ['半径','はんけい'],['直径','ちょっけい'],['筆算','ひっさん'],['空位','くうい'],['以内','いない'],['等分','とうぶん'],['包含','ほうがん'],
   ['九九','くく'],['自分','じぶん'],['学習','がくしゅう'],['結果','けっか'],['全部','ぜんぶ'],['得意','とくい'],['練習','れんしゅう'],
-  ['先生','せんせい'],['単元','たんげん'],['記録','きろく'],['問題','もんだい'],['復習','ふくしゅう'],['今回','こんかい'],
+  ['先生','せんせい'],['単元','たんげん'],['記録','きろく'],['問題','もんだい'],['復習','ふくしゅう'],['今回','こんかい'],['出','だ'],
   ['倍','ばい'],['第','だい'],['量','りょう'],['数','かず'],['万','まん'],['残','のこ'],['億','おく'],['兆','ちょう'],['位','くらい'],
   ['千','せん'],['百','ひゃく'],['十','じゅう'],['一','いち'],['分','ぶん'],['何','なん'],['算','ざん'],['円','えん'],['球','きゅう'],
   ['切','き'],['口','くち'],['後','ご'],['正','ただ'],['式','しき'],['回','かい'],['段','だん'],['長','なが'],['超','ちょう'],
@@ -830,7 +830,7 @@ function rvPracFlush_(){
   }).submitReviewPractice(pMode || 1, batch);
 }
 window.addEventListener('pagehide', function(){ if(IS_REVIEW && rvPracBuf.length) rvPracFlush_(); });
-/* 復習TAで出せる問題が無い時（単元ごとに配った・既習が未設定）は始めない。理由は開始画面の枠に出ている */
+/* 3年生TAで出せる問題が無い時（単元ごとに配った・既習が未設定）は始めない。理由は開始画面の枠に出ている */
 function rvCanPlay_(){ return !IS_REVIEW || (RV_READY && RV_LEARNED_N > 0) || !!CFG.guest; }
 function renderReviewStats_(){
   var el = $('rvStatsBox');
@@ -840,7 +840,7 @@ function renderReviewStats_(){
   var st = RV_STATS;
   var head = '<div class="rv-head"><span class="rv-t">' + rvRuby_('自分の 学習の 結果') + '</span>';
   if(!RV_READY){
-    el.innerHTML = '<div class="rv-note">' + rvRuby_('この ページでは 復習が できません。先生に 伝えてね。') + '</div>';
+    el.innerHTML = '<div class="rv-note">' + rvRuby_('この ページでは 問題が 出せません。先生に 伝えてね。') + '</div>';
     return;
   }
   if(!RV_LEARNED_N){
@@ -2897,7 +2897,7 @@ function renderMenu(){
   floorSync();
 }
 function openPractice(){
-  if(!rvCanPlay_()) return;   // 復習TAで出せる問題が無い。理由は開始画面の枠に出ている
+  if(!rvCanPlay_()) return;   // 3年生TAで出せる問題が無い。理由は開始画面の枠に出ている
   var vis = visibleModes();
   if(!vis.length){
     // 本番と同じ理由で空になる。ここだけ白い画面にすると、押した児童が戻り方に迷う

@@ -1271,7 +1271,7 @@ function nextPracticeItem(mode, type) {
     // 出題範囲は児童×モードでキャッシュし、1問ごとにシートを読まない
     it = reviewGenFromCtx_(rand, mode, reviewPracticeCtx_(c, mail, mode));
     if (!it) return { ok: false };
-    // 学習BASEの型指示・型しぼりは復習TAの型に当たらないので使わない
+    // 学習BASEの型指示・型しぼりは3年生TAの型に当たらないので使わない
     return reviewPracticeItem_(it, mail);
   }
   it = UNIT.gen(rand, mode);
@@ -1329,7 +1329,7 @@ function startSession(mode, practice) {
 
   var seed = Math.floor(Math.random() * 2147483647);
   var rvCtx = UNIT.isReview ? buildReviewContext_(c, mail, mode) : null;
-  if (rvCtx && !rvCtx.pairs.length) return { ok: false, msg: 'ふくしゅうの もんだいが まだ ありません。' };
+  if (rvCtx && !rvCtx.pairs.length) return { ok: false, msg: 'もんだいが まだ ありません。' };
   var sess = { n: Utilities.getUuid(), seed: seed, mode: mode, mail: mail, t: Date.now(),
                lim: Number(cfg.limit_sec), p: !!practice };
   // 出題範囲は token に入れる。採点は token だけで同じ問題列を作り直せる（途中で既習設定や成績が変わっても）
@@ -4597,7 +4597,7 @@ function setupOne_() {
 }
 
 /* ============================================================
- *  復習タイムアタック（isReview: true の単元が使う共通仕組み）
+ *  3年生TAなど、学年まとめのタイムアタック（isReview: true の単元が使う共通仕組み）
  *
  *  - UNIT_DEFS から同学年の非review単元を自動検出する（新単元追加時に自動対応）
  *  - 既習の単元×モードは review_learned シートでクラスごとに管理（既定はすべて OFF）
@@ -4606,7 +4606,7 @@ function setupOne_() {
  *  - むせいげんモードでも submitReviewPractice で元単元のスキルキーとして記録を保存
  * ============================================================ */
 
-/** 復習TAの格子に出す単元名。Unit.gs の shortTitle（4文字まで）、無ければ題の頭4文字 */
+/** 3年生TAの格子に出す単元名。Unit.gs の shortTitle（4文字まで）、無ければ題の頭4文字 */
 function reviewShort_(u) {
   var t = String(u.shortTitle || String(u.title || u.id).replace(/\s*タイムアタック.*$/, ''));
   return t.slice(0, 4);
@@ -4670,7 +4670,7 @@ function learnedFor_(grade, cls) {
 /** 教師画面API：既習設定の一覧と同学年単元カタログを返す */
 function listReviewLearned() {
   if (!isTeacher_(email_())) throw new Error('権限がありません');
-  if (!UNIT.isReview) return { ok: false, msg: '復習TAではない単元です' };
+  if (!UNIT.isReview) return { ok: false, msg: '3年生TAではない単元です' };
   var over = learnedConfig_(true);
   var classes = listClassesCore_(classConfig_(true)).map(function (c) {
     return { cls: c.cls, grade: c.grade, room: c.room, n: c.n, learned: over[c.cls] || {} };
@@ -4681,7 +4681,7 @@ function listReviewLearned() {
 /** 教師画面API：既習設定を保存して読み戻し照合する */
 function saveReviewLearned(rows) {
   if (!isTeacher_(email_())) throw new Error('権限がありません');
-  if (!UNIT.isReview) throw new Error('復習TAではない単元です');
+  if (!UNIT.isReview) throw new Error('3年生TAではない単元です');
   var sh = ss_().getSheetByName(SHEETS.LEARNED) || ss_().insertSheet(SHEETS.LEARNED);
   sh.clear();
   var out = [['クラス', 'learned']];
@@ -4976,7 +4976,7 @@ function reviewPracticeItem_(it, mail) {
 }
 
 /**
- * 復習TA「むせいげん」モードの記録保存。
+ * 3年生TA「むせいげん」モードの記録保存。
  * items: [{ pid, h: [[答え...], ...（打った順）], tk }]
  * 正誤はサーバーの控えで判定する（画面の申告は使わない）。控えの無い・使用済みの問題は記録しない。
  */
@@ -4984,7 +4984,7 @@ function submitReviewPractice(mode, items) {
   var mail = email_();
   var c = child_(mail);
   if (!c) return { ok: false, msg: '名簿外のため記録しません' };
-  if (!UNIT.isReview) return { ok: false, msg: '復習TAではない単元です' };
+  if (!UNIT.isReview) return { ok: false, msg: '3年生TAではない単元です' };
   if (!Array.isArray(items) || !items.length) return { ok: true, saved: 0 };
 
   var allowed = {};
