@@ -69,3 +69,12 @@ const s2 = all.reviewPracticeItem_(all.reviewGenFromCtx_(all.rng_(4), 1, ctx), '
 all.submitReviewPractice(1, [{ pid: s2.pid, h: [s2.ans.map(v => Number(v) + 1)], hit: true, firstTry: true }]);
 assert.equal(written[0].hit, false, '画面の申告（hit）は使わない');
 console.log('ok むせいげんの記録はサーバーで照合');
+
+// 格子に出す単元名は4文字まで。復習に入る単元は shortTitle を宣言する
+for (const n of unitNames()) {
+  const u = all.UNIT_DEFS[n];
+  if (u.isReview || u.category === 'special') continue;
+  assert.ok(u.shortTitle && [...u.shortTitle].length <= 4, `${n}：shortTitle（4文字まで）がない: ${u.shortTitle}`);
+  assert.equal(all.reviewShort_(u), u.shortTitle);
+}
+console.log('ok 単元名は4文字まで');

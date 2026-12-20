@@ -46,6 +46,7 @@ UNIT_DEFS['bai'] = {
   id: 'bai',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '何倍でしょう タイムアタック！',
+  shortTitle: '何倍',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '何倍でしょう 設定・分析',
 
   units: { cm: '', '倍': '' },
@@ -339,6 +340,7 @@ UNIT_DEFS['bignum'] = {
   id: 'bignum',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '大きな数 タイムアタック！',
+  shortTitle: '大きな数',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '大きな数 設定・分析',
   units: { '万': '#F1B1E4', '億': '#8A6CE5', '兆': '', 'こ': '' },
   modes: [
@@ -451,6 +453,7 @@ UNIT_DEFS['bunsu'] = {
   id: 'bunsu',
   grade: 3,
   title: '分数 タイムアタック！',
+  shortTitle: '分数',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '分数 設定・分析',
 
   units: { 'こ': '' },
@@ -754,6 +757,7 @@ UNIT_DEFS['circle'] = {
   id: 'circle',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '円と球 タイムアタック！',
+  shortTitle: '円と球',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '円と球 設定・分析',
 
   defaults: {
@@ -1118,6 +1122,7 @@ UNIT_DEFS['decimal'] = {
   id: 'decimal',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '小数 タイムアタック！',
+  shortTitle: '小数',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '小数 設定・分析',
   units: { 'こ': '' },
   modes: [
@@ -1275,6 +1280,7 @@ UNIT_DEFS['divmod'] = {
   id: 'divmod',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: 'あまりのあるわり算 タイムアタック！',
+  shortTitle: 'あまり',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: 'あまりのあるわり算 設定・分析',
 
   // 「遅い」は秒の閾値ではなく、同じ学年・同じ型の児童の分布と比べる（Core の slowBand_）。
@@ -1786,6 +1792,7 @@ UNIT_DEFS['hiku'] = {
   id: 'hiku',
   grade: 2,                 // 学習指導要領 2年 A(2) 2位数の加法の逆の減法。置き場 apps/grade2/ と一致させる
   title: '暗算(ひき算) タイムアタック！',
+  shortTitle: 'ひき算',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '暗算(ひき算) 設定・分析',
 
   /**
@@ -1889,6 +1896,7 @@ UNIT_DEFS['kakehissan'] = {
   id: 'kakehissan',
   grade: 3,                 // 学習指導要領 3年 A(3) 2位数や3位数に1位数をかける乗法。置き場 apps/grade3/ と一致させる
   title: 'かけ算の筆算(1けた) タイムアタック！',
+  shortTitle: 'かけ筆算',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: 'かけ算の筆算(1けた) 設定・分析',
 
   defaults: { limit_sec: 60, floor_on: 1, floor_per_answer: 0.75 },
@@ -2064,6 +2072,7 @@ UNIT_DEFS['kuku'] = {
   id: 'kuku',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '九九表タイムアタック！',
+  shortTitle: '九九表',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '九九トレーニング 設定・分析',
 
   /** 答えが整数1つなので単位は出ない */
@@ -2169,6 +2178,7 @@ UNIT_DEFS['length'] = {
   id: 'length',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '長さのたんい タイムアタック！',
+  shortTitle: '長さ',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '長さのたんい 設定・分析',
 
   defaults: {
@@ -2375,6 +2385,7 @@ UNIT_DEFS['operation-choice'] = {
   id: 'operation-choice',
   grade: 3,
   title: 'なに算？ タイムアタック！',
+  shortTitle: 'なに算',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '演算決定（なに算？） 設定・分析',
   units: {},
   modes: [
@@ -2784,6 +2795,7 @@ UNIT_DEFS['tasu'] = {
   id: 'tasu',
   grade: 2,                 // 学習指導要領 2年 A(2) 2位数の加法。置き場 apps/grade2/ と一致させる
   title: '暗算(たし算) タイムアタック！',
+  shortTitle: 'たし算',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '暗算(たし算) 設定・分析',
 
   /**
@@ -2914,6 +2926,7 @@ UNIT_DEFS['volume'] = {
   id: 'volume',
   grade: 5,
   title: '体積 タイムアタック！',
+  shortTitle: '体積',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '体積 設定・分析',
 
   units: { 'cm³': '', cm: '', 'こ': '', L: '' },
@@ -3282,6 +3295,7 @@ UNIT_DEFS['weight'] = {
   id: 'weight',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: 'おもさ タイムアタック！',
+  shortTitle: 'おもさ',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: 'おもさ 設定・分析',
 
   defaults: {

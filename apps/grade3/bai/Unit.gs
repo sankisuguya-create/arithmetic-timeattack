@@ -42,6 +42,7 @@ UNIT_DEFS['bai'] = {
   id: 'bai',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: '何倍でしょう タイムアタック！',
+  shortTitle: '何倍',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '何倍でしょう 設定・分析',
 
   units: { cm: '', '倍': '' },

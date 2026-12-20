@@ -50,6 +50,7 @@ UNIT_DEFS['divmod'] = {
   id: 'divmod',
   grade: 3,                 // 学年（1〜6）。置き場 apps/grade3/ と一致させる（tests/contract が照合する）
   title: 'あまりのあるわり算 タイムアタック！',
+  shortTitle: 'あまり',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: 'あまりのあるわり算 設定・分析',
 
   // 「遅い」は秒の閾値ではなく、同じ学年・同じ型の児童の分布と比べる（Core の slowBand_）。

@@ -30,6 +30,7 @@ UNIT_DEFS['bunsu'] = {
   id: 'bunsu',
   grade: 3,
   title: '分数 タイムアタック！',
+  shortTitle: '分数',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '分数 設定・分析',
 
   units: { 'こ': '' },

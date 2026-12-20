@@ -16,6 +16,7 @@ UNIT_DEFS['kakehissan'] = {
   id: 'kakehissan',
   grade: 3,                 // 学習指導要領 3年 A(3) 2位数や3位数に1位数をかける乗法。置き場 apps/grade3/ と一致させる
   title: 'かけ算の筆算(1けた) タイムアタック！',
+  shortTitle: 'かけ筆算',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: 'かけ算の筆算(1けた) 設定・分析',
 
   defaults: { limit_sec: 60, floor_on: 1, floor_per_answer: 0.75 },

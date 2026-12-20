@@ -15,6 +15,7 @@ UNIT_DEFS['operation-choice'] = {
   id: 'operation-choice',
   grade: 3,
   title: 'なに算？ タイムアタック！',
+  shortTitle: 'なに算',   // 復習TAの格子に出す名前（4文字まで）
   teacherTitle: '演算決定（なに算？） 設定・分析',
   units: {},
   modes: [

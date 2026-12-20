@@ -4606,6 +4606,12 @@ function setupOne_() {
  *  - むせいげんモードでも submitReviewPractice で元単元のスキルキーとして記録を保存
  * ============================================================ */
 
+/** 復習TAの格子に出す単元名。Unit.gs の shortTitle（4文字まで）、無ければ題の頭4文字 */
+function reviewShort_(u) {
+  var t = String(u.shortTitle || String(u.title || u.id).replace(/\s*タイムアタック.*$/, ''));
+  return t.slice(0, 4);
+}
+
 /** 同じ学年の非review単元のID一覧（special は除く） */
 function reviewUnits_(grade) {
   var g = Number(grade);
@@ -4761,7 +4767,7 @@ function reviewFactsFor_(c, mail, learned) {
     if (n < 5) return 'upcoming';
     var acc = ok / n;
     if (n >= 10 && acc >= 0.9) return 'good';
-    if (acc < 0.8) return 'weak';
+    if (acc < 0.7) return 'weak';   // △：正答率70%未満
     return 'learning';
   }
 
@@ -4792,7 +4798,7 @@ function reviewFactsFor_(c, mail, learned) {
     if (isLearned || uN > 0) {
       out.units.push({
         id: uid,
-        title: String(u.title || uid).replace(/\s*タイムアタック.*$/, ''),
+        title: reviewShort_(u),
         learned: isLearned,
         n: uN,
         ok: uOk,
@@ -4837,7 +4843,7 @@ function wrapReviewItem_(it, srcUnit, srcMode) {
   copy.tag = srcUnit.id + ':' + origT + ':' + String(it.tag || '');
   copy.meta = {
     srcUnit: srcUnit.id,
-    srcTitle: String(srcUnit.title || srcUnit.id).replace(/\s*タイムアタック.*$/, ''),
+    srcTitle: reviewShort_(srcUnit),
     srcMode: Number(srcMode),
     origT: origT,
     units: srcUnit.units || {},
