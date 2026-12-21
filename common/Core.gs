@@ -4804,7 +4804,7 @@ function reviewFactsFor_(c, mail, learned) {
         else if (st === 'upcoming') out.upcomingSkills.push(sk);
       }
     });
-    if (uAll > 0) {   // 本だなには、学習BASEに記録がある単元だけを置く（習っただけで記録の無い単元は置かない）
+    if (isLearned || uAll > 0) {
       out.units.push({
         id: uid,
         title: reviewShort_(u),
