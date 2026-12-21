@@ -4809,6 +4809,7 @@ function reviewFactsFor_(c, mail, learned) {
         learned: isLearned,
         n: uN,
         ok: uOk,
+        all: uAll,   // 全期間の問題数（本の厚さ）
         acc: uN > 0 ? Math.round((uOk / uN) * 100) : null,
         status: statusOf_(uAll, uN, uOk),
         types: typeList

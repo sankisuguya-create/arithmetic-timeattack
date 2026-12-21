@@ -503,51 +503,69 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 @media(max-height:570px){.prime-diagram{height:32vh}.prime-main{min-height:120px}.prime-value{font-size:72px}#play.prime-mode .stage{padding-top:42px;bottom:12px}.prime-current{padding:5px 0;min-height:36px}}
 @media(max-width:480px){#play.prime-mode .stage{padding-left:12px;padding-right:12px}.prime-main{gap:8px}.prime-origin{font-size:13px}#play.prime-mode .stage{width:58%;padding-left:6px;padding-right:6px}#play.prime-mode #primeKeys{width:42%;gap:5px;padding:6px}.prime-main{grid-template-columns:1fr;min-height:0}.prime-diagram{height:25vh}#primeKeys button{font-size:20px}.prime-current{font-size:17px}.prime-previous{font-size:15px}.prime-value{font-size:72px}}
 /* ---- 3年生TA：自分の学習結果・結果画面の単元別内訳 ---- */
-.rv-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 .2rem;border:0;background:transparent;font:inherit;cursor:pointer;text-align:left;color:#1e293b}
-.rv-toggle .rv-t{font-weight:800;font-size:.95rem}
-.rv-toggle .rv-caret{font-size:.8rem;color:var(--mute,#64748b);transition:transform .2s}
-.rv-toggle[aria-expanded="true"] .rv-caret{transform:rotate(180deg)}
-@media(prefers-reduced-motion:reduce){.rv-toggle .rv-caret{transition:none}}
-.rv-body{margin-top:.35rem}
-.rv-body[hidden]{display:none}
-.rv-box.closed{padding-top:.2rem;padding-bottom:.2rem}
-.rv-box{width:min(680px,94vw);margin:.8rem auto .2rem;background:rgba(255,255,255,.97);border:1.5px solid var(--line,#e2e8f0);border-radius:16px;padding:.8rem .95rem;box-shadow:0 4px 16px rgba(15,23,42,.06);text-align:left}
-.rv-head{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin-bottom:.5rem}
-.rv-head .rv-t{font-weight:800;font-size:.95rem;color:#1e293b}
-.rv-head .rv-sub{font-size:.76rem;color:var(--mute,#64748b)}
 .rv-note{font-size:.82rem;color:var(--mute,#64748b);padding:.3rem 0}
-.rv-box ruby,.rv-breakdown ruby{position:relative;display:inline-block;ruby-position:over;line-height:1.2}
+#rvShelf ruby,.rv-breakdown ruby{position:relative;display:inline-block;ruby-position:over;line-height:1.2}
 /* ふりがなが漢字より長くても、漢字の字間を広げない（ふりがなは漢字の中央に重ねて出す） */
-.rv-box rt,.rv-breakdown rt{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:max(.55em,8.5px);font-weight:500;letter-spacing:0;white-space:nowrap;line-height:1.1}
-.rv-box,.rv-breakdown{line-height:1.9}
+#rvShelf rt,.rv-breakdown rt{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:max(.55em,8.5px);font-weight:500;letter-spacing:0;white-space:nowrap;line-height:1.1}
+.rv-breakdown{line-height:1.9}
+/* 本だな：左の全高。2段。背表紙＝単元。押すと開いた本で型ごとの結果を出す
+   - 厚さは解いた問題数（平方根で縮める）。いちばん厚くても1段 RV_SHELF_PER_ROW 冊が入る幅から決める
+   - 記号と単元名は、本の高さによらず同じ高さから始める（中身の高さを段の高さから px で決める） */
+#start.shelfmode{padding-left:calc(min(46vw,620px) + 1rem);padding-right:1.2rem}
+#start.sh-anim{transition:padding-left .25s ease-out}
+#start.sh-anim #rvShelf{transition:transform .25s ease-out}
+#start.shelfmode .grid{grid-template-columns:1fr !important;max-width:420px}
+#start.shelfmode.shelf-off{padding-left:calc(22px + 1.3rem)}
+#rvShelf{position:absolute;left:0;top:0;bottom:0;width:min(46vw,620px);padding:.6rem .9rem;z-index:1;display:flex}
+#rvShelf[hidden]{display:none}
+#start.shelf-off #rvShelf{transform:translateX(calc(-100% + 22px))}
+#start.shelf-off .sh-case,#start.shelf-off #shOpen{visibility:hidden}
+.sh-tog{position:absolute;right:0;top:50%;transform:translateY(-50%);width:22px;height:84px;border:0;border-radius:0 8px 8px 0;background:#8B6238;color:#FFF8E6;font:inherit;font-weight:800;font-size:.68rem;line-height:1.15;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;box-shadow:2px 2px 6px rgba(0,0,0,.2);z-index:4}
+.sh-tog::before{content:'';position:absolute;left:-11px;right:-11px;top:-4px;bottom:-4px}
+.sh-case{position:relative;flex:1;margin-right:22px;display:flex;flex-direction:column;background:#A77B4F;border-radius:10px;padding:8px 10px 6px;box-shadow:inset 0 0 0 3px #8B6238,0 6px 18px rgba(60,40,20,.25);min-width:0}
+.sh-plate{position:relative;display:flex;align-items:center;gap:.5rem;background:#FFF8E6;border-radius:6px;padding:2px 4px 2px 10px;margin-bottom:6px;font-weight:800;font-size:.9rem;color:#3b2a18;line-height:1.9;white-space:nowrap}
+.sh-plate .sh-pt{flex:1}
+.sh-sortbtn{min-height:36px;padding:0 .7rem;border:1px solid #C9AE86;border-radius:6px;background:#fff;font:inherit;font-size:.8rem;font-weight:700;color:#3b2a18;cursor:pointer}
+.sh-menu{position:absolute;right:4px;top:calc(100% + 4px);z-index:5;display:flex;flex-direction:column;min-width:11rem;padding:4px;background:#fff;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.sh-menu[hidden]{display:none}
+.sh-menu button{min-height:44px;padding:.5rem .7rem 0;border:0;border-radius:6px;background:none;font:inherit;font-size:.86rem;font-weight:700;color:#3b2a18;text-align:left;cursor:pointer}
+.sh-menu button[aria-checked="true"]{background:#FFF1D2}
+.sh-menu button[aria-checked="true"]::after{content:' ✓'}
+.sh-rows{flex:1;display:flex;flex-direction:column;min-height:0}
+.sh-row{flex:1;display:flex;align-items:flex-end;gap:3px;padding:0 6px;background:#6E4C2C;border-radius:4px 4px 0 0;box-shadow:inset 0 10px 14px rgba(0,0,0,.25);min-height:0;overflow:hidden}
+.sh-board{height:10px;flex:none;background:#C49565;border-radius:0 0 3px 3px;margin-bottom:6px}
+.sh-book{position:relative;flex:0 0 auto;border:0;border-radius:3px 3px 1px 1px;padding:0;cursor:pointer;font:inherit;line-height:1.12;box-shadow:inset -4px 0 0 rgba(0,0,0,.12),inset 3px 0 0 rgba(255,255,255,.25)}
+.sh-in{position:absolute;left:0;right:0;bottom:22px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.sh-book .sy{width:min(24px,calc(100% - 4px));aspect-ratio:1;flex:none;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.9rem}
+.sh-book .nm{display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:.88rem;color:#1f1a14;background:rgba(255,255,255,.8);padding:4px 2px;border-radius:3px;overflow:hidden}
+.sh-book .nm>span{display:block}
+.sh-book .bands{position:absolute;bottom:8px;left:15%;width:70%;height:3px;background:rgba(0,0,0,.18)}
+/* ◎の本：地の色はそのまま、上と下だけ王冠の金帯 */
+.sh-book.gold::before,.sh-book.gold::after{content:'';position:absolute;left:0;right:0;height:15px;border-top:1.5px solid #7A5410;border-bottom:1.5px solid #7A5410;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3Cpath d='M1.5 10.5 2.6 3.6 5 6.6 7 1.8 9 6.6 11.4 3.6 12.5 10.5Z' fill='%23FFE7A0' stroke='%236B4A0E' stroke-width='.7' stroke-linejoin='round'/%3E%3Crect x='1.5' y='9' width='11' height='1.6' fill='%23B8862B' stroke='%236B4A0E' stroke-width='.4'/%3E%3Ccircle cx='7' cy='1.8' r='1.1' fill='%23D23B3B'/%3E%3Ccircle cx='2.6' cy='3.4' r='.8' fill='%232F6FD0'/%3E%3Ccircle cx='11.4' cy='3.4' r='.8' fill='%232F6FD0'/%3E%3Ccircle cx='7' cy='7.4' r='.8' fill='%2339A06A'/%3E%3C/svg%3E") center/auto 11px repeat-x,
+  linear-gradient(90deg,#A8771F,#F3D27A 30%,#FFF1B8 45%,#E2B445 65%,#A8771F)}
+.sh-book.gold::before{top:4px}.sh-book.gold::after{bottom:2px}
+.sh-book.gold .nm{box-shadow:0 0 0 1.5px #C9982F}
+.sh-leg{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:.72rem;color:#FFF8E6;line-height:2}
+.sh-leg .rv-sym{font-size:.8rem;background:#fff;border-radius:50%;margin-right:2px}
+.sh-total{text-align:right;font-size:.72rem;color:#FFF8E6;font-weight:700;line-height:1.9}
+.sh-note{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;background:#6E4C2C;border-radius:4px;color:#FFF8E6;font-weight:700;line-height:2}
+#shOpen{position:absolute;top:.6rem;bottom:.6rem;left:.9rem;right:calc(.9rem + 22px);z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(60,40,20,.35);border-radius:10px}
+#shOpen[hidden]{display:none}
+.ob{position:relative;width:96%;height:86%;display:grid;grid-template-columns:1fr 1fr;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.ob::before{content:'';position:absolute;inset:-7px;border-radius:9px;z-index:-1;background:var(--cv)}
+.ob .pg{background:#FFFDF6;padding:14px 16px;overflow:auto;font-size:.86rem;color:#2a2118}
+.ob .pl{border-radius:4px 0 0 4px;box-shadow:inset -14px 0 18px -12px rgba(0,0,0,.25)}
+.ob .pr{border-radius:0 4px 4px 0;box-shadow:inset 14px 0 18px -12px rgba(0,0,0,.25)}
+.ob h3{margin:0 0 6px;font-size:1.25rem;line-height:1.3}
+.ob .big{font-size:2.6rem;line-height:1.1;margin:8px 0 2px}
+.ob .sub{color:#6b5a44;font-size:.8rem}
+.ob .pct{font-size:1.6rem;font-weight:800;line-height:1.3}
+.ob .r1{display:flex;justify-content:space-between;align-items:center;gap:.4rem;border-bottom:1px dashed #e7dcc4;padding:4px 0}
+.ob-close{position:absolute;right:-6px;top:-18px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:1.2rem;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#start.sh-anim,#start.sh-anim #rvShelf{transition:none}}
 /* 単元は横6の格子。押すと型ごとの結果を格子の下に出す */
 .rv-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem}
-/* 成績エリア（案A）：左＝見出し・凡例・押した単元の内訳、右＝横3の格子
-   - 格子の高さは「マス3段ちょうど」。左は同じ高さに伸ばし、上端・下端をそろえる
-   - マスの中は 名前／正答率／記号 の3段を固定。正答率が無いマスも段を空けて、記号の高さをそろえる
-   - 文字の大きさは 見出し・本文・小 の3段だけ（ふりがなと記号を除く）
-   - ふりがなの有無で行の高さが変わらないよう、左の行はすべて同じ高さにする */
-.rv-box{--rv-cell:4.5rem;--rv-gap:.4rem;--rv-line:1.75rem;--rv-fs:.8rem;--rv-fs-s:.72rem}
-.rv-split{display:grid;grid-template-columns:36% minmax(0,1fr);gap:.9rem;align-items:stretch}
-.rv-left{display:flex;flex-direction:column;min-width:0;height:calc(3 * var(--rv-cell) + 2 * var(--rv-gap))}
-.rv-left .rv-head{display:block;margin:0}
-.rv-left .rv-t,.rv-left .rv-sub,.rv-left .rv-legend>span,.rv-detail .rv-dt,.rv-drow{height:var(--rv-line);display:flex;align-items:flex-end;padding:0;line-height:1.3}
-.rv-left .rv-t{font-size:.95rem}
-.rv-left .rv-sub{font-size:var(--rv-fs-s)}
-.rv-left .rv-legend{display:grid;grid-template-columns:1fr 1fr;gap:0 .4rem;margin:0;font-size:var(--rv-fs-s)}
-.rv-left .rv-legend>span{gap:.25rem}
-.rv-left .rv-legend .rv-sym{font-size:var(--rv-fs)}
-.rv-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:var(--rv-cell);gap:var(--rv-gap);height:calc(3 * var(--rv-cell) + 2 * var(--rv-gap));overflow-y:auto;overscroll-behavior:contain;align-content:start}
-.rv-grid3 .rv-cell{min-height:0;height:var(--rv-cell);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;padding:.35rem .25rem .3rem}
-.rv-grid3 .rv-uname{font-size:var(--rv-fs);line-height:1.4;height:1.4em;white-space:nowrap}
-.rv-grid3 .rv-acc{font-size:var(--rv-fs-s);line-height:1.2;height:1.2em}
-.rv-grid3 .rv-cell .rv-sym{margin:auto 0}
-.rv-grid3 .rv-sym{font-size:1.2rem}
-.rv-detail{flex:1;min-height:0;overflow-y:auto;margin-top:.35rem;border:1px dashed var(--line,#e2e8f0);border-radius:10px;padding:0 .55rem .35rem;font-size:var(--rv-fs-s)}
-.rv-detail .rv-dt{font-size:var(--rv-fs);font-weight:800}
-.rv-drow{justify-content:space-between;gap:.4rem}
-.rv-drow .rv-sym{font-size:var(--rv-fs)}
-@media(max-width:560px){.rv-split{grid-template-columns:1fr}}
 .rv-cell{min-height:5.2rem;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:.25rem;padding:.4rem .25rem;border:1px solid var(--line,#e2e8f0);border-radius:10px;background:#fff;cursor:pointer;font:inherit;text-align:center;line-height:1.5}
 .rv-cell[aria-expanded="true"]{border-color:#334155;box-shadow:inset 0 0 0 1px #334155}
 .rv-uname{font-weight:700;font-size:.8rem;color:#1e293b;word-break:break-all;line-height:1.4}
@@ -557,13 +575,6 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 .rv-sym.learning{color:#92400e}
 .rv-sym.weak{color:#b91c1c}
 .rv-sym.upcoming{color:#64748b}
-.rv-tchip .rv-sym{font-size:1rem}
-.rv-legend{display:flex;flex-wrap:wrap;gap:.2rem .9rem;margin:-.1rem 0 .45rem;font-size:.76rem;color:#334155}
-.rv-legend>span{display:inline-flex;align-items:center;gap:.2rem}
-.rv-legend .rv-sym{font-size:1rem}
-.rv-types[hidden]{display:none}
-.rv-types{margin-top:.5rem;padding:.45rem .55rem;border:1px dashed var(--line,#e2e8f0);border-radius:10px;display:flex;flex-wrap:wrap;gap:.35rem;line-height:1.7}
-.rv-tchip{display:inline-flex;align-items:center;gap:.3rem;font-size:.74rem;padding:.18rem .45rem;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0}
 .rv-breakdown{width:min(680px,94vw);margin:.8rem auto 0;background:rgba(255,255,255,.9);border:1.5px solid var(--line,#e2e8f0);border-radius:14px;padding:.65rem .85rem;text-align:left}
 .rv-breakdown .rv-bt{font-weight:800;font-size:.84rem;color:#334155;margin-bottom:.4rem}
 .rv-bcell{cursor:default;min-height:4.2rem}
@@ -585,12 +596,12 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
     <button type="button" data-off="1" aria-label="ず なし" aria-pressed="false"></button>
   </div>
   <canvas id="rvBg" class="floorcv" aria-hidden="true" hidden></canvas>
+  <div id="rvShelf" hidden></div>
   <canvas id="floorBase" class="floorcv" aria-hidden="true" hidden></canvas>
   <canvas id="floorGrow" class="floorcv" aria-hidden="true" hidden></canvas>
   <div class="apptitle">よみこみ中<span class="ldots" aria-hidden="true"></span></div>
   <div class="timelede" id="timelede">1回 60びょう</div>
   <div class="grid" id="modeGrid"></div>
-  <div id="rvStatsBox" class="rv-box" hidden></div>
   <div class="hint" id="startHint">よみこみ中<span class="ldots" aria-hidden="true"></span></div>
   <div class="prow">
     <button class="pbtn" id="toPractice">
@@ -789,6 +800,7 @@ var IS_REVIEW = false, RV_READY = true, RV_STATS = null, RV_LEARNED_N = 0, rvSes
 /* 児童画面の語は漢字にふりがなを付ける。[漢字, よみ] の並びは長い語から当てる。
    単元名・型の名前は Unit.gs にふりがなが無いので、ここの辞書で付ける（辞書に無い漢字はそのまま出る） */
 var RV_RUBY = [
+  ['正答率','せいとうりつ'],['最近','さいきん'],['本','ほん'],['厚','あつ'],['順','じゅん'],['低','ひく'],['型','かた'],
   ['単位分数','たんいぶんすう'],['練習中','れんしゅうちゅう'],['数直線','すうちょくせん'],['関係図','かんけいず'],['同分母','どうぶんぼ'],['九九表','くくひょう'],
   ['何倍','なんばい'],['何十','なんじゅう'],['何百','なんびゃく'],['一兆','いっちょう'],['一万','いちまん'],['一億','いちおく'],
   ['十分','じゅうぶん'],['百分','ひゃくぶん'],['分数','ぶんすう'],['小数','しょうすう'],['大小','だいしょう'],['中心','ちゅうしん'],
@@ -851,9 +863,9 @@ function renderRvBreakdown_(){
 }
 /* 3年生TAで出せる問題が無い時（単元ごとに配った・既習が未設定）は始めない。理由は開始画面の枠に出ている */
 function rvCanPlay_(){ return !IS_REVIEW || (RV_READY && RV_LEARNED_N > 0) || !!CFG.guest; }
-/* 3年生TAの背景：黄色い廊下に、単元名を書いた色付きの段ボールが積まれている。
-   動かない絵。メニューを出した時と画面の大きさが変わった時だけ描く（課題の外・軽さ：learning-motivation M4・M5・M8） */
-var RV_BOX_COLORS = ['#E9C9A0','#F2B8A2','#B9D6F2','#C7E3B0','#E6C3EA','#F5DE9A','#AEE0D8','#F3C1D3','#D7CDB8'];
+/* 3年生TAの背景：黄色い廊下の左右の壁に本棚（名札なし）。動かない絵。
+   メニューを出した時・画面の大きさが変わった時・本だなを畳んだ時だけ描く（課題の外・軽さ：learning-motivation M4・M5・M8） */
+var RV_BG_COLORS = ['#D9826B','#6E9BD1','#86B66A','#B98BD6','#E0B54F','#5FB8A8','#D97FA4','#9C8B6E','#7FA7C4'];
 function rvBgDraw_(){
   var cv = $('rvBg');
   if(!cv) return;
@@ -863,7 +875,8 @@ function rvBgDraw_(){
   var dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.hidden = false;
   var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  var vx = W * .5, vy = H * .4, bw = W * .18, bh = H * .18, L = vx - bw / 2, R = vx + bw / 2, T = vy - bh / 2, B = vy + bh / 2;
+  var off = host.classList.contains('shelf-off') || !host.classList.contains('shelfmode');
+  var vx = W * (off ? .5 : .62), vy = H * .4, bw = W * .16, bh = H * .18, L = vx - bw / 2, R = vx + bw / 2, T = vy - bh / 2, B = vy + bh / 2;
   function poly(p, fill, stroke){ c.beginPath(); c.moveTo(p[0][0], p[0][1]); for(var i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); c.closePath();
     if(fill){ c.fillStyle = fill; c.fill(); } if(stroke){ c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); } }
   poly([[0,0],[W,0],[R,T],[L,T]], '#F3EFD2');
@@ -871,108 +884,163 @@ function rvBgDraw_(){
   poly([[0,0],[L,T],[L,B],[0,H]], '#EFE4AE');
   poly([[W,0],[R,T],[R,B],[W,H]], '#ECE0A7');
   poly([[L,T],[R,T],[R,B],[L,B]], '#F6F0CF');
-  c.strokeStyle = 'rgba(170,150,80,.16)'; c.lineWidth = 1;
-  for(var i = 1; i < 26; i++){ var t = i / 26;
-    c.beginPath(); c.moveTo(t * L, t * T); c.lineTo(t * L, H + (B - H) * t); c.stroke();
-    c.beginPath(); c.moveTo(W + (R - W) * t, t * T); c.lineTo(W + (R - W) * t, H + (B - H) * t); c.stroke(); }
-  for(var k = 0; k < 5; k++){ var s = Math.pow(.55, k), lw = W * .2 * s, yy = T - (T - H * .05) * s;
-    c.fillStyle = 'rgba(255,255,245,.95)'; c.fillRect(vx - lw / 2, yy - 12 * s, lw, 20 * s);
-    c.strokeStyle = 'rgba(180,170,120,.35)'; c.strokeRect(vx - lw / 2, yy - 12 * s, lw, 20 * s); }
-  // 段ボール：左右の壁ぎわに、奥から手前へ。単元名は格子と同じ短い名前
-  var names = ((RV_STATS && RV_STATS.units) || []).map(function(u){ return rvTitle_(u.title); });
-  var slots = [[.08,0,2],[.42,0,1],[.68,0,3],[.08,1,1],[.42,1,3],[.7,1,2]];   // [奥行き(0=手前), 左0/右1, 段数]
-  var n = 0, list = [];
-  slots.forEach(function(sl){ for(var h = 0; h < sl[2]; h++) list.push({ d: sl[0], side: sl[1], h: h, i: n++ }); });
-  list.sort(function(a, b){ return b.d - a.d || a.h - b.h; });
-  c.globalAlpha = .82;   // 前面のカード・文字より目立たせない
-  list.forEach(function(bx){
-    var d = bx.d, sc = 1 - d * (1 - bw / W), fy = H + (B - H) * d;
-    var bwid = W * .12 * sc, bht = H * .11 * sc, gap = W * .004 * sc;
-    var x = bx.side ? (W + (R - W) * d) - gap - bwid : (L * d) + gap, y = fy - bht * (bx.h + 1) - 2 * sc;
-    var col = RV_BOX_COLORS[bx.i % RV_BOX_COLORS.length];
-    var dx = (vx - (x + bwid / 2)) * .12, dy = (vy - y) * .12;   // 奥へ向かう面
-    poly([[x, y], [x + bwid, y], [x + bwid + dx, y + dy], [x + dx, y + dy]], col, 'rgba(110,90,50,.35)');                 // 上の面
-    var sx = bx.side ? x : x + bwid;
-    poly([[sx, y], [sx + dx, y + dy], [sx + dx, y + bht + dy], [sx, y + bht]], 'rgba(0,0,0,.06)', 'rgba(110,90,50,.3)');   // 横の面（陰）
-    poly([[x, y], [x + bwid, y], [x + bwid, y + bht], [x, y + bht]], col, 'rgba(110,90,50,.45)');                          // 正面
-    c.fillStyle = 'rgba(160,130,80,.35)'; c.fillRect(x + bwid * .44, y, bwid * .12, bht * .32);                              // テープ
-    var name = names.length ? names[bx.i % names.length] : '';
-    if(name && bwid > 46){
-      c.fillStyle = 'rgba(40,40,40,.72)';
-      c.font = '700 ' + Math.max(10, Math.round(bht * .3)) + 'px system-ui, sans-serif';
-      c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(name, x + bwid / 2, y + bht * .64, bwid * .9);
+  for(var k = 0; k < 5; k++){ var s = Math.pow(.55, k), lw = W * .18 * s, yy = T - (T - H * .05) * s;
+    c.fillStyle = 'rgba(255,255,245,.95)'; c.fillRect(vx - lw / 2, yy - 12 * s, lw, 20 * s); }
+  // 壁の点：side 0=左 1=右、d 0=手前 1=奥、hf 0=床 1=天井
+  function wp(side, d, hf){ var x = side ? W + (R - W) * d : L * d, yb = H + (B - H) * d, yt = T * d; return [x, yb + (yt - yb) * hf]; }
+  c.globalAlpha = .7;   // 前面の本だな・カードより目立たせない
+  [[0,.05,.45],[0,.5,.9],[1,.05,.45],[1,.5,.9]].forEach(function(cs, bi){
+    var side = cs[0], d0 = cs[1], d1 = cs[2], top = .66;
+    poly([wp(side,d0,0), wp(side,d1,0), wp(side,d1,top), wp(side,d0,top)], '#B98E5E');
+    for(var sh = 0; sh < 5; sh++){
+      var h0 = .03 + sh * (top - .05) / 5, h1 = h0 + (top - .05) / 5 - .02;
+      poly([wp(side,d0+.01,h0), wp(side,d1-.01,h0), wp(side,d1-.01,h1), wp(side,d0+.01,h1)], '#8A6540');
+      var n = 9 + ((sh + bi) % 4);
+      for(var j = 0; j < n; j++){
+        var a = d0 + .015 + (d1 - d0 - .03) * j / n, b = d0 + .015 + (d1 - d0 - .03) * (j + .85) / n, ht = h0 + (h1 - h0) * (.6 + ((j * 7 + sh * 3 + bi) % 5) * .08);
+        poly([wp(side,a,h0), wp(side,b,h0), wp(side,b,ht), wp(side,a,ht)], RV_BG_COLORS[(j + sh * 3 + bi) % 9], 'rgba(40,30,20,.3)');
+      }
     }
   });
   c.globalAlpha = 1;
 }
-function renderReviewStats_(){
-  var el = $('rvStatsBox');
-  if(!el) return;
-  if(!IS_REVIEW){ el.hidden = true; el.innerHTML = ''; return; }
-  el.hidden = false;
-  var st = RV_STATS;
-  var head = '<div class="rv-head"><span class="rv-t">' + rvRuby_('自分の 学習の 結果') + '</span>';
-  if(!RV_READY){
-    el.innerHTML = '<div class="rv-note">' + rvRuby_('この ページでは 問題が 出せません。先生に 伝えてね。') + '</div>';
-    return;
-  }
-  if(!RV_LEARNED_N){
-    el.innerHTML = head + '</div><div class="rv-note">' + rvRuby_('先生が まだ 習った 単元を 決めて いません。') + '</div>';
-    return;
-  }
-  var units = (st && st.units) || [];
-  var total = (st && st.totalAnswers) || 0;
-  var html = head + '<span class="rv-sub">' + rvRuby_('これまでの 全部：') + total + ' ' + rvRuby_('問') + '</span></div>';
-  if(!units.length){
-    html += '<div class="rv-note">' + rvRuby_('まだ 記録が 少ないよ。問題に ちょうせん しよう！') + '</div>';
-    el.innerHTML = html;
-    return;
-  }
-  function badge(stt){
-    stt = RV_STATUS_SYM[stt] ? stt : 'upcoming';
-    return '<span class="rv-sym ' + stt + '" role="img" aria-label="' + RV_STATUS_LBL[stt] + '">' + RV_STATUS_SYM[stt] + '</span>';
-  }
-  var legend = '<div class="rv-legend">' + RV_STATUS_ORDER.map(function(k){
-    return '<span><span class="rv-sym ' + k + '" aria-hidden="true">' + RV_STATUS_SYM[k] + '</span>' + rvRuby_(RV_STATUS_LBL[k]) + '</span>';
-  }).join('') + '</div>';
-  // 最初に開く単元：△のうち先頭、無ければ先頭
-  var sel = 0;
-  for(var k = 0; k < units.length; k++){ if(units[k].status === 'weak'){ sel = k; break; } }
-  html = '<div class="rv-split"><div class="rv-left">' + html + legend + '<div class="rv-detail" id="rvDetail" aria-live="polite"></div></div>' +
-    '<div class="rv-grid3">' + units.map(function(u, idx){
-      return '<button type="button" class="rv-cell" data-rv-idx="' + idx + '" aria-expanded="false" aria-controls="rvDetail">' +
-        '<span class="rv-uname">' + esc(rvTitle_(u.title)) + '</span>' +
-        '<span class="rv-acc">' + (u.acc == null ? '' : u.acc + '%') + '</span>' + badge(u.status) + '</button>';   // 正答率が無くても段は空ける
-    }).join('') + '</div></div>';
-  // 畳める（既定は畳む。開け閉めは端末に覚える）。畳んでいる間は背景の廊下が広く見える
-  var openK = 'rvOpen:' + APP_ID, isOpen = false;
-  try { isOpen = localStorage.getItem(openK) === '1'; } catch (e) {}
-  el.innerHTML = '<button type="button" class="rv-toggle" aria-expanded="' + isOpen + '" aria-controls="rvBody">' +
-    '<span class="rv-t">' + rvRuby_('自分の 学習の 結果') + '</span><span class="rv-caret" aria-hidden="true">▼</span></button>' +
-    '<div class="rv-body" id="rvBody"' + (isOpen ? '' : ' hidden') + '>' + html.replace(head, '<div class="rv-head">') + '</div>';
-  el.classList.toggle('closed', !isOpen);
-  el.querySelector('.rv-toggle').addEventListener('click', function(){
-    isOpen = !isOpen;
-    this.setAttribute('aria-expanded', String(isOpen));
-    $('rvBody').hidden = !isOpen;
-    el.classList.toggle('closed', !isOpen);
-    try { localStorage.setItem(openK, isOpen ? '1' : '0'); } catch (e) {}
+/* 自分の本だな。1冊＝1単元。
+   - 1段に RV_SHELF_PER_ROW 冊・2段。わくわく算数3年の単元（上下巻で18前後）が、全部いちばん厚くなっても入る数
+   - 厚さは解いた問題数（全期間）。いちばん多い本を最大の厚さにし、平方根で差を縮める
+   - 並び（単元の順・厚い順・正答率の低い順）と畳み具合は端末に覚える */
+var RV_SHELF_PER_ROW = 9;
+var RV_SPINE_COLORS = ['#E7A08C','#9DBCE3','#B5D49A','#D2B4E6','#F0D27C','#93D2C6','#EAA9C3','#CDBE9E','#A9C7DD'];
+var RV_SORTS = [
+  { k: 'unit', label: '単元の 順' },
+  { k: 'thick', label: '厚い 順' },
+  { k: 'acc', label: '正答率の 低い 順' }
+];
+function rvSortOrder_(units, k){
+  var ord = units.map(function(_, i){ return i; });
+  if(k === 'thick') ord.sort(function(a, b){ return (units[b].all || 0) - (units[a].all || 0) || a - b; });
+  if(k === 'acc') ord.sort(function(a, b){   // 練習したい本が左に来る。まだ記録の無い本は右の端
+    var x = units[a].acc, y = units[b].acc;
+    if(x == null && y == null) return a - b;
+    if(x == null) return 1;
+    if(y == null) return -1;
+    return x - y || a - b;
   });
-  var panel = $('rvDetail');
-  function open(idx){
-    var u = units[idx];
-    el.querySelectorAll('.rv-cell').forEach(function(b){ b.setAttribute('aria-expanded', String(Number(b.getAttribute('data-rv-idx')) === idx)); });
-    panel.innerHTML = '<div class="rv-dt">' + esc(rvTitle_(u.title)) + '</div>' + ((u.types || []).map(function(tp){
-      return '<div class="rv-drow"><span>' + rvRuby_(tp.label) + '</span><span>' + badge(tp.status) +
-        (tp.acc == null ? '' : ' ' + tp.acc + '%') + '</span></div>';
-    }).join('') || rvRuby_('まだ 記録が ないよ'));
-  }
-  el.querySelectorAll('.rv-cell').forEach(function(btn){
-    btn.addEventListener('click', function(){ open(Number(btn.getAttribute('data-rv-idx'))); });
-  });
-  open(sel);
+  return ord;
 }
+function rvLsGet_(k, d){ try { var v = localStorage.getItem(k + APP_ID); return v == null ? d : v; } catch (e) { return d; } }
+function rvLsSet_(k, v){ try { localStorage.setItem(k + APP_ID, v); } catch (e) {} }
+function renderReviewStats_(){
+  var el = $('rvShelf'), start = $('start');
+  if(!el) return;
+  if(!IS_REVIEW){ el.hidden = true; el.innerHTML = ''; start.classList.remove('shelfmode', 'shelf-off'); return; }
+  el.hidden = false;
+  start.classList.add('shelfmode');
+  var st = RV_STATS, units = (st && st.units) || [], total = (st && st.totalAnswers) || 0;
+  var note = !RV_READY ? 'この ページでは 問題が 出せません。先生に 伝えてね。'
+    : !RV_LEARNED_N ? '先生が まだ 習った 単元を 決めて いません。'
+    : !units.length ? 'まだ 記録が 少ないよ。問題に ちょうせん しよう！' : '';
+  var sortK = rvLsGet_('rvSort:', 'unit');
+  if(!RV_SORTS.some(function(s){ return s.k === sortK; })) sortK = 'unit';
+  var html = '<div class="sh-case"><div class="sh-plate"><span class="sh-pt">' + rvRuby_('自分の 本だな') + '</span>' +
+    (note ? '' : '<button type="button" class="sh-sortbtn" aria-haspopup="true" aria-expanded="false" aria-controls="shMenu">ならび ▾</button>' +
+      '<div class="sh-menu" id="shMenu" role="menu" hidden>' + RV_SORTS.map(function(s){
+        return '<button type="button" role="menuitemradio" data-k="' + s.k + '" aria-checked="' + (s.k === sortK) + '">' + rvRuby_(s.label) + '</button>';
+      }).join('') + '</div>') + '</div>';
+  html += note ? '<div class="sh-note">' + rvRuby_(note) + '</div>' : '<div class="sh-rows"></div>';
+  html += '<div class="sh-leg">' + RV_STATUS_ORDER.map(function(k){
+    return '<span><span class="rv-sym ' + k + '" aria-hidden="true">' + RV_STATUS_SYM[k] + '</span>' + rvRuby_(RV_STATUS_LBL[k]) + '</span>';
+  }).join('') + '</div><div class="sh-total">' + rvRuby_('これまで ') + total + ' ' + rvRuby_('問') + '</div></div>';
+  html += '<div id="shOpen" role="dialog" aria-modal="true" aria-label="単元の けっか" hidden></div>';
+  var isOff = rvLsGet_('rvShelf:', '1') === '0';
+  html += '<button type="button" class="sh-tog" aria-expanded="' + !isOff + '" aria-label="本だな"><span class="ar" aria-hidden="true">' + (isOff ? '▶' : '◀') + '</span><span>ほ</span><span>ん</span><span>だ</span><span>な</span></button>';   // 細いつまみには ふりがなが入らないので ひらがなを1字ずつ
+  el.innerHTML = html;
+  start.classList.toggle('shelf-off', isOff);
+
+  var tog = el.querySelector('.sh-tog');
+  tog.addEventListener('click', function(){
+    isOff = !isOff;
+    start.classList.add('sh-anim');   // 動かすのは押した時だけ（開いた時は動かさない）
+    clearTimeout(rvShelfAnimT_); rvShelfAnimT_ = setTimeout(function(){ start.classList.remove('sh-anim'); if(rvShelfFit_) rvShelfFit_(); }, 300);
+    start.classList.toggle('shelf-off', isOff);
+    tog.setAttribute('aria-expanded', String(!isOff));
+    tog.querySelector('.ar').textContent = isOff ? '▶' : '◀';
+    rvLsSet_('rvShelf:', isOff ? '0' : '1');
+    rvBgDraw_();
+  });
+  if(note) return;
+
+  var maxAll = Math.max.apply(null, units.map(function(u){ return u.all || 0; }).concat([1]));
+  var perRow = Math.max(RV_SHELF_PER_ROW, Math.ceil(units.length / 2));
+  var rowsEl = el.querySelector('.sh-rows');
+  function books(ord){
+    var out = '';
+    var half = Math.ceil(ord.length / 2);   // 2段に半分ずつ（幅は perRow 冊ぶんで決めるので、増えてもはみ出さない）
+    [ord.slice(0, half), ord.slice(half)].forEach(function(r){
+      out += '<div class="sh-row">' + r.map(function(i){
+        var u = units[i], stt = RV_STATUS_SYM[u.status] ? u.status : 'upcoming', name = rvTitle_(u.title);
+        var f = Math.sqrt((u.all || 0) / maxAll);
+        return '<button type="button" class="sh-book' + (stt === 'good' ? ' gold' : '') + '" data-i="' + i + '" data-f="' + f.toFixed(3) + '"' +
+          ' aria-haspopup="dialog" aria-label="' + esc(name + ' ' + RV_STATUS_LBL[stt]) + '"' +
+          ' style="height:' + (84 + ((i * 17) % 4) * 4) + '%;background:' + RV_SPINE_COLORS[i % RV_SPINE_COLORS.length] + '">' +
+          '<span class="sh-in"><span class="sy rv-sym ' + stt + '">' + RV_STATUS_SYM[stt] + '</span>' +
+          '<span class="nm">' + name.split('').map(function(ch){ return '<span>' + esc(ch) + '</span>'; }).join('') + '</span></span>' +   // 1字ずつ積む（字体の縦書き対応に頼らない）
+          (stt === 'good' ? '' : '<span class="bands"></span>') + '</button>';
+      }).join('') + '</div><div class="sh-board"></div>';
+    });
+    return out;
+  }
+  // 厚さと中身の位置を、段の実際の大きさから px で決める
+  function fit(){
+    rowsEl.querySelectorAll('.sh-row').forEach(function(row){
+      var w = row.clientWidth - 12, gap = 3;
+      var tmax = Math.max(24, Math.floor((w - (perRow - 1) * gap) / perRow));
+      var top = Math.round(row.clientHeight * .16) + 4;   // いちばん低い本（84%）の上端より下から始める
+      row.querySelectorAll('.sh-book').forEach(function(b){
+        b.style.width = Math.round(tmax * (.6 + .4 * Number(b.getAttribute('data-f')))) + 'px';
+        b.querySelector('.sh-in').style.top = (top - (row.clientHeight - b.offsetHeight)) + 'px';
+      });
+    });
+  }
+  var menu = el.querySelector('.sh-menu'), sbtn = el.querySelector('.sh-sortbtn');
+  function sortBy(k){
+    sortK = k;
+    rowsEl.innerHTML = books(rvSortOrder_(units, k));
+    menu.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-checked', String(b.getAttribute('data-k') === k)); });
+    rowsEl.querySelectorAll('.sh-book').forEach(function(b){ b.addEventListener('click', function(){ openBook(Number(b.getAttribute('data-i')), b); }); });
+    fit();
+  }
+  function showMenu(on){ menu.hidden = !on; sbtn.setAttribute('aria-expanded', String(on)); }
+  sbtn.addEventListener('click', function(e){ e.stopPropagation(); showMenu(menu.hidden); });
+  menu.querySelectorAll('button').forEach(function(b){
+    b.addEventListener('click', function(e){ e.stopPropagation(); var k = b.getAttribute('data-k'); rvLsSet_('rvSort:', k); sortBy(k); showMenu(false); sbtn.focus(); });
+  });
+  el.addEventListener('click', function(){ if(!menu.hidden) showMenu(false); });
+
+  var ov = $('shOpen'), back = null;
+  function closeBook(){ ov.hidden = true; ov.innerHTML = ''; if(back) back.focus(); }
+  function openBook(i, from){
+    var u = units[i], stt = RV_STATUS_SYM[u.status] ? u.status : 'upcoming';
+    back = from;
+    ov.innerHTML = '<div class="ob" style="--cv:' + RV_SPINE_COLORS[i % RV_SPINE_COLORS.length] + '"><button type="button" class="ob-close" aria-label="とじる">✕</button>' +
+      '<div class="pg pl"><h3>' + esc(rvTitle_(u.title)) + '</h3><div class="sub">' + rvRuby_('これまで ') + (u.all || 0) + ' ' + rvRuby_('問') + '</div>' +
+      '<div class="big rv-sym ' + stt + '">' + RV_STATUS_SYM[stt] + '</div><div>' + rvRuby_(RV_STATUS_LBL[stt]) + '</div>' +
+      '<div class="sub" style="margin-top:10px">' + rvRuby_('最近の 正答率') + '</div><div class="pct">' + (u.acc == null ? '－' : u.acc + '%') + '</div></div>' +
+      '<div class="pg pr"><div class="sub">' + rvRuby_('型ごとの 結果') + '</div>' + ((u.types || []).map(function(t){
+        var ts = RV_STATUS_SYM[t.status] ? t.status : 'upcoming';
+        return '<div class="r1"><span>' + rvRuby_(t.label) + '</span><span><span class="rv-sym ' + ts + '" role="img" aria-label="' + RV_STATUS_LBL[ts] + '">' + RV_STATUS_SYM[ts] + '</span> ' + (t.acc == null ? '' : t.acc + '%') + '</span></div>';
+      }).join('') || rvRuby_('まだ 記録が ないよ')) + '</div></div>';
+    ov.hidden = false;
+    var cb = ov.querySelector('.ob-close');
+    cb.addEventListener('click', closeBook);
+    cb.focus();
+  }
+  ov.addEventListener('click', function(e){ if(e.target === ov) closeBook(); });
+  ov.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ e.stopPropagation(); closeBook(); } });
+  sortBy(sortK);
+  if(!rvShelfFitBound_){ rvShelfFitBound_ = true; window.addEventListener('resize', function(){ if(rvShelfFit_) rvShelfFit_(); }); }
+  rvShelfFit_ = fit;
+}
+var rvShelfFitBound_ = false, rvShelfFit_ = null, rvShelfAnimT_ = 0;
 
 var CFG = {limitSec:60, missLimit:3, guest:false, open:{}};
 var BEST = {}, MEDAL = {}, STARS = {}, PBEST = {};
@@ -2811,7 +2879,7 @@ function batsu_(W, H){
   return cv;
 }
 function floorOnShow(id){
-  if(id === 'start'){ menuFigDraw_(); rvBgDraw_(); }
+  if(id === 'start'){ menuFigDraw_(); if(rvShelfFit_) rvShelfFit_(); rvBgDraw_(); }
   if(id !== 'start'){ floorReplayEnd_(); floorSettle_(); return; }   // メニューを離れたら演出は打ち切って焼き付ける
   floorLater_(true);                              // 本番から戻った時は、増えた分がここで育つ
 }
