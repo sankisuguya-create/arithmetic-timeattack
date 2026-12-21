@@ -535,16 +535,20 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 .sh-row{flex:1;display:flex;align-items:flex-end;gap:3px;padding:0 6px;background:#6E4C2C;border-radius:4px 4px 0 0;box-shadow:inset 0 10px 14px rgba(0,0,0,.25);min-height:0;overflow:hidden}
 .sh-board{height:10px;flex:none;background:#C49565;border-radius:0 0 3px 3px;margin-bottom:6px}
 .sh-book{position:relative;flex:0 0 auto;border:0;border-radius:3px 3px 1px 1px;padding:0;cursor:pointer;font:inherit;line-height:1.12;box-shadow:inset -4px 0 0 rgba(0,0,0,.12),inset 3px 0 0 rgba(255,255,255,.25)}
-.sh-in{position:absolute;left:0;right:0;bottom:22px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.sh-in{position:absolute;left:0;right:0;bottom:34px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .sh-book .sy{width:min(24px,calc(100% - 4px));aspect-ratio:1;flex:none;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.9rem}
 .sh-book .nm{display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:.88rem;color:#1f1a14;background:rgba(255,255,255,.8);padding:4px 2px;border-radius:3px;overflow:hidden}
 .sh-book .nm>span{display:block}
 .sh-book .bands{position:absolute;bottom:8px;left:15%;width:70%;height:3px;background:rgba(0,0,0,.18)}
-/* ◎の本：地の色はそのまま、上と下だけ王冠の金帯 */
-.sh-book.gold::before,.sh-book.gold::after{content:'';position:absolute;left:0;right:0;height:15px;border-top:1.5px solid #7A5410;border-bottom:1.5px solid #7A5410;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3Cpath d='M1.5 10.5 2.6 3.6 5 6.6 7 1.8 9 6.6 11.4 3.6 12.5 10.5Z' fill='%23FFE7A0' stroke='%236B4A0E' stroke-width='.7' stroke-linejoin='round'/%3E%3Crect x='1.5' y='9' width='11' height='1.6' fill='%23B8862B' stroke='%236B4A0E' stroke-width='.4'/%3E%3Ccircle cx='7' cy='1.8' r='1.1' fill='%23D23B3B'/%3E%3Ccircle cx='2.6' cy='3.4' r='.8' fill='%232F6FD0'/%3E%3Ccircle cx='11.4' cy='3.4' r='.8' fill='%232F6FD0'/%3E%3Ccircle cx='7' cy='7.4' r='.8' fill='%2339A06A'/%3E%3C/svg%3E") center/auto 11px repeat-x,
-  linear-gradient(90deg,#A8771F,#F3D27A 30%,#FFF1B8 45%,#E2B445 65%,#A8771F)}
-.sh-book.gold::before{top:4px}.sh-book.gold::after{bottom:2px}
+/* ◎の本：地の色はそのまま、上と下だけ金の装丁。下は下端がまっすぐで上端が王冠の形、上はその上下反転
+   形は SVG の型抜き（mask）で作る。round で、本の厚さが変わっても王冠が途中で切れない */
+.sh-book.gold::before,.sh-book.gold::after{content:'';position:absolute;left:0;right:0;height:26px;
+  background:linear-gradient(90deg,#A8771F,#F3D27A 30%,#FFF1B8 45%,#E2B445 65%,#A8771F);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='18'%3E%3Cpath d='M0 18V10.5Q2 9 2.6 6.2L5.2 9.4Q6.6 6 8 3.2Q9.4 6 10.8 9.4L13.4 6.2Q14 9 16 10.5V18Z'/%3E%3Ccircle cx='8' cy='2.2' r='1.6'/%3E%3Ccircle cx='2.6' cy='5' r='1.2'/%3E%3Ccircle cx='13.4' cy='5' r='1.2'/%3E%3C/svg%3E") bottom/24px 26px round no-repeat;
+  -webkit-mask-repeat:round no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='18'%3E%3Cpath d='M0 18V10.5Q2 9 2.6 6.2L5.2 9.4Q6.6 6 8 3.2Q9.4 6 10.8 9.4L13.4 6.2Q14 9 16 10.5V18Z'/%3E%3Ccircle cx='8' cy='2.2' r='1.6'/%3E%3Ccircle cx='2.6' cy='5' r='1.2'/%3E%3Ccircle cx='13.4' cy='5' r='1.2'/%3E%3C/svg%3E") bottom/24px 26px round no-repeat;
+  filter:drop-shadow(0 0 .6px #6B4A0E)}
+.sh-book.gold::after{bottom:3px}
+.sh-book.gold::before{top:3px;transform:scaleY(-1)}
 .sh-book.gold .nm{box-shadow:0 0 0 1.5px #C9982F}
 .sh-leg{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:.72rem;color:#FFF8E6;line-height:2}
 .sh-leg .rv-sym{font-size:.8rem;background:#fff;border-radius:50%;margin-right:2px}
@@ -994,7 +998,7 @@ function renderReviewStats_(){
     rowsEl.querySelectorAll('.sh-row').forEach(function(row){
       var w = row.clientWidth - 12, gap = 3;
       var tmax = Math.max(24, Math.floor((w - (perRow - 1) * gap) / perRow));
-      var top = Math.round(row.clientHeight * .16) + 4;   // いちばん低い本（84%）の上端より下から始める
+      var top = Math.round(row.clientHeight * .16) + 32;   // いちばん低い本（84%）の上端の金の装丁より下から始める
       row.querySelectorAll('.sh-book').forEach(function(b){
         b.style.width = Math.round(tmax * (.6 + .4 * Number(b.getAttribute('data-f')))) + 'px';
         b.querySelector('.sh-in').style.top = (top - (row.clientHeight - b.offsetHeight)) + 'px';
