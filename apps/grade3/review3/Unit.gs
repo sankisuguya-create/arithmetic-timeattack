@@ -1,5 +1,5 @@
 /**
- * Unit.gs — 3年 復習タイムアタック（既習単元の完全ランダム / にがてランダム）
+ * Unit.gs — 3年生タイムアタック（既習単元の完全ランダム / にがてランダム）
  *
  * 同学年の非review単元を Core.gs が UNIT_DEFS から自動検出して束ねるため、
  * 新しい3年単元を追加してもこのファイルを変える必要はない。
@@ -10,15 +10,14 @@ var UNIT_DEFS = UNIT_DEFS || {};
 UNIT_DEFS['review3'] = {
   id: 'review3',
   grade: 3,
-  title: '3年 復習 タイムアタック！',
-  titleRuby: ['3', ['年', 'ねん'], ' ', ['復習', 'ふくしゅう']],
-  teacherTitle: '3年 復習TA 設定・分析',
+  title: '3年生 タイムアタック！',
+  titleRuby: ['3', ['年生', 'ねんせい']],
+  teacherTitle: '3年生TA 設定・分析',
   isReview: true,
-  totalFloor: true,
 
   defaults: {
     limit_sec: 180,
-    floor_on: 1,
+    floor_on: 0,   // 背景の床は使わない（段ボールの廊下の背景を描く）
     floor_per_answer: 0.75
   },
 
@@ -35,11 +34,11 @@ UNIT_DEFS['review3'] = {
 
   /** 動的に同学年の既習単元の型を使う。単体ロード時・契約検査用の最小定義 */
   types: {
-    review_fallback: 'ふくしゅう'
+    review_fallback: '3年生TA'
   },
 
   tips:
-    '<b>復習TA</b>：同じ学年の既習単元から完全ランダム（モード1）または苦手中心（モード2）で出題します。<br>' +
+    '<b>3年生TA</b>：同じ学年の既習単元から完全ランダム（モード1）または苦手中心（モード2）で出題します。<br>' +
     '・新しい単元が追加されると、「既習の単元・モード」の表に自動で並びます（既定はOFF）。<br>' +
     '・1問ごとに元の単元のスキル（<code>math/&lt;単元&gt;/&lt;型&gt;</code>）として学習BASEに記録されます。<br>' +
     '・むせいげんモードでも記録を保存します（本番3分の自己ベストとは別扱い）。',
@@ -47,7 +46,7 @@ UNIT_DEFS['review3'] = {
   /**
    * 出題の正本は Core.gs の reviewGenFromCtx_（isReview の単元はそちらを通る）。
    * これは契約検査と単体読込用の決まった1問で、児童には出ない。
-   * 単元ごとに配ったプロジェクトでは同学年の単元が無いので、復習TAは出題しない（まとめた版 dist/multi でだけ動く）。
+   * 単元ごとに配ったプロジェクトでは同学年の単元が無いので、3年生TAは出題しない（まとめた版 dist/multi でだけ動く）。
    */
   gen: function (rand, mode) {
     var a = 2 + Math.floor(rand() * 8);

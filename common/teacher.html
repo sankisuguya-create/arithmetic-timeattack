@@ -521,7 +521,7 @@ details.cadv .pick{min-width:4.5rem}
 #clsSave,#clsReload{width:14rem}
 .fpBtns > :not(button){grid-column:1/-1}
 .clsWrap .legend .n{display:none}   /* 列の見出しに名前を出したので、番号は不要。説明だけ残す */
-/* 復習TA：既習の単元・モード */
+/* 3年生TA：既習の単元・モード */
 .rvl-box{margin-top:1rem}
 .rvl-lede{margin:.2rem 0 .6rem}
 .rvl-wrap{overflow-x:auto}
@@ -576,9 +576,9 @@ details.cadv .pick{min-width:4.5rem}
     </div>
   </div>
 
-  <!-- 復習TA専用：既習の単元・モード（新単元追加時に自動で列が増える。既定はすべて OFF） -->
+  <!-- 3年生TA専用：既習の単元・モード（新単元追加時に自動で列が増える。既定はすべて OFF） -->
   <div class="box rvl-box" id="rvLearnedBox" style="display:none">
-    <div class="boxhead"><h2>既習の単元・モード（復習TAの出題範囲）</h2></div>
+    <div class="boxhead"><h2>既習の単元・モード（出題範囲）</h2></div>
     <p class="stat rvl-lede">チェックを入れた単元・モードだけが、そのクラスの「ぜんぶランダム」「にがてランダム」に出題されます。新しい単元が追加された時は未チェック（OFF）で並びます。</p>
     <div id="rvLearnedWrap" class="rvl-wrap"></div>
     <div class="bar">
@@ -1175,7 +1175,7 @@ google.script.run.withSuccessHandler(function(r){
   (r.warnings || []).forEach(function(w){ warns.push('Unit.gs: ' + w); });
   showWarn(warns);
 
-  if (u.isReview) loadReviewLearned();   // 復習TAのときだけ既習設定を読む
+  if (u.isReview) loadReviewLearned();   // 3年生TAのときだけ既習設定を読む
   $('h1').textContent = u.teacherTitle || u.title || '設定・分析';
   $('h1').title = $('h1').textContent;   // 見出しの段では幅で切るので、全文は指を置くと出す
   // どの写しを操作しているかを出す。版を入れ替えた直後、古い写しと新しい写しは
@@ -1398,7 +1398,7 @@ $('clsSave').onclick = function(){
   });
 };
 
-/* ---- 復習TA専用：既習の単元・モード設定 ---- */
+/* ---- 3年生TA専用：既習の単元・モード設定 ---- */
 var RVL = null;
 function loadReviewLearned(){
   google.script.run.withSuccessHandler(function(r){

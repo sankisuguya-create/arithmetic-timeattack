@@ -1271,8 +1271,13 @@ function nextPracticeItem(mode, type) {
     // 出題範囲は児童×モードでキャッシュし、1問ごとにシートを読まない
     it = reviewGenFromCtx_(rand, mode, reviewPracticeCtx_(c, mail, mode));
     if (!it) return { ok: false };
-    // 学習BASEの型指示・型しぼりは復習TAの型に当たらないので使わない
-    return reviewPracticeItem_(it, mail);
+    // 学習BASEの型指示・型しぼりは3年生TAの型に当たらないので使わない。むせいげんは記録しない（ほかの単元と同じ）
+    return {
+      ok: true, q: it.q, f: it.f, ans: it.f.map(function (k) { return it.ans[k]; }),
+      ruler: it.ruler || null, t: it.t || null, dial: it.dial || null,
+      rows: it.rows || null, veil: (it.veil == null ? null : it.veil),
+      fig: it.fig || null, col: it.col ? 1 : 0, meta: it.meta || null
+    };
   }
   it = UNIT.gen(rand, mode);
 
@@ -1329,7 +1334,7 @@ function startSession(mode, practice) {
 
   var seed = Math.floor(Math.random() * 2147483647);
   var rvCtx = UNIT.isReview ? buildReviewContext_(c, mail, mode) : null;
-  if (rvCtx && !rvCtx.pairs.length) return { ok: false, msg: 'ふくしゅうの もんだいが まだ ありません。' };
+  if (rvCtx && !rvCtx.pairs.length) return { ok: false, msg: 'もんだいが まだ ありません。' };
   var sess = { n: Utilities.getUuid(), seed: seed, mode: mode, mail: mail, t: Date.now(),
                lim: Number(cfg.limit_sec), p: !!practice };
   // 出題範囲は token に入れる。採点は token だけで同じ問題列を作り直せる（途中で既習設定や成績が変わっても）
@@ -4597,16 +4602,16 @@ function setupOne_() {
 }
 
 /* ============================================================
- *  復習タイムアタック（isReview: true の単元が使う共通仕組み）
+ *  3年生TAなど、学年まとめのタイムアタック（isReview: true の単元が使う共通仕組み）
  *
  *  - UNIT_DEFS から同学年の非review単元を自動検出する（新単元追加時に自動対応）
  *  - 既習の単元×モードは review_learned シートでクラスごとに管理（既定はすべて OFF）
  *  - 学習結果（得意不得意）と背景の床の総解答数は learning-base の facts_<年度> から算出
  *  - 1問ごとに元単元の宣言（units / digitCap / scale / glyph / slotColor / colDir / interaction / byTotal）を meta に同梱
- *  - むせいげんモードでも submitReviewPractice で元単元のスキルキーとして記録を保存
+ *  - むせいげん（記録しない練習）は、ほかの単元と同じく記録も成績もしない
  * ============================================================ */
 
-/** 復習TAの格子に出す単元名。Unit.gs の shortTitle（4文字まで）、無ければ題の頭4文字 */
+/** 3年生TAの格子に出す単元名。Unit.gs の shortTitle（4文字まで）、無ければ題の頭4文字 */
 function reviewShort_(u) {
   var t = String(u.shortTitle || String(u.title || u.id).replace(/\s*タイムアタック.*$/, ''));
   return t.slice(0, 4);
@@ -4670,7 +4675,7 @@ function learnedFor_(grade, cls) {
 /** 教師画面API：既習設定の一覧と同学年単元カタログを返す */
 function listReviewLearned() {
   if (!isTeacher_(email_())) throw new Error('権限がありません');
-  if (!UNIT.isReview) return { ok: false, msg: '復習TAではない単元です' };
+  if (!UNIT.isReview) return { ok: false, msg: '3年生TAではない単元です' };
   var over = learnedConfig_(true);
   var classes = listClassesCore_(classConfig_(true)).map(function (c) {
     return { cls: c.cls, grade: c.grade, room: c.room, n: c.n, learned: over[c.cls] || {} };
@@ -4681,7 +4686,7 @@ function listReviewLearned() {
 /** 教師画面API：既習設定を保存して読み戻し照合する */
 function saveReviewLearned(rows) {
   if (!isTeacher_(email_())) throw new Error('権限がありません');
-  if (!UNIT.isReview) throw new Error('復習TAではない単元です');
+  if (!UNIT.isReview) throw new Error('3年生TAではない単元です');
   var sh = ss_().getSheetByName(SHEETS.LEARNED) || ss_().insertSheet(SHEETS.LEARNED);
   sh.clear();
   var out = [['クラス', 'learned']];
@@ -4731,7 +4736,7 @@ function reviewFactsFor_(c, mail, learned) {
     upcomingSkills: []
   };
 
-  var agg = {};   // 'math/unit/type' -> { n, ok, tn, sl, sl2 }
+  var weeks = {};   // 'math/unit/type' -> [{ w, n, ok }]（週ごと）
   if (typeof Base !== 'undefined' && hubRoster_()) {
     try {
       var learner = ACT_.learner || Base.child(mail);
@@ -4745,13 +4750,11 @@ function reviewFactsFor_(c, mail, learned) {
             var r = v[i];
             if (String(r[1]) !== learner.lid || String(r[5]) !== 'tamath') continue;
             var n = Number(r[7]) || 0, ok = Number(r[8]) || 0;
-            var tn = Number(r[9]) || 0, sl = Number(r[10]) || 0, sl2 = Number(r[11]) || 0;
             out.totalAnswers += n;
             out.totalOk += ok;
             var sk = String(r[6] || '');
             if (!sk) continue;
-            var a = agg[sk] || (agg[sk] = { n: 0, ok: 0, tn: 0, sl: 0, sl2: 0 });
-            a.n += n; a.ok += ok; a.tn += tn; a.sl += sl; a.sl2 += sl2;
+            (weeks[sk] || (weeks[sk] = [])).push({ w: String(r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Tokyo', 'yyyy-MM-dd') : r[0]), n: n, ok: ok });
           }
           out.hasFacts = true;
         } else {
@@ -4763,8 +4766,12 @@ function reviewFactsFor_(c, mail, learned) {
     }
   }
 
-  function statusOf_(n, ok) {
-    if (n < 5) return 'upcoming';
+  var agg = {};
+  Object.keys(weeks).forEach(function (sk) { agg[sk] = reviewRecent_(weeks[sk]); });
+
+  // 「これから」は全期間の問題数で、◎○△は直近の正答率で決める
+  function statusOf_(all, n, ok) {
+    if (all < 5 || !n) return 'upcoming';
     var acc = ok / n;
     if (n >= 10 && acc >= 0.9) return 'good';
     if (acc < 0.7) return 'weak';   // △：正答率70%未満
@@ -4776,17 +4783,19 @@ function reviewFactsFor_(c, mail, learned) {
     if (!u) return;
     var isLearned = !!learnedUnits[uid];
     var types = u.types || {};
-    var uN = 0, uOk = 0, typeList = [];
+    var uN = 0, uOk = 0, uAll = 0, uAllOk = 0, typeList = [];
     Object.keys(types).forEach(function (t) {
       var sk = 'math/' + uid + '/' + t;
-      var a = agg[sk] || { n: 0, ok: 0 };
-      uN += a.n; uOk += a.ok;
-      var st = statusOf_(a.n, a.ok);
+      var a = agg[sk] || { n: 0, ok: 0, all: 0, allOk: 0 };
+      uN += a.n; uOk += a.ok; uAll += a.all; uAllOk += a.allOk;
+      var st = statusOf_(a.all, a.n, a.ok);
       typeList.push({
         t: t,
         label: String(types[t] || t),
         n: a.n,
         ok: a.ok,
+        all: a.all,
+        allOk: a.allOk,
         acc: a.n > 0 ? Math.round((a.ok / a.n) * 100) : null,
         status: st
       });
@@ -4795,21 +4804,40 @@ function reviewFactsFor_(c, mail, learned) {
         else if (st === 'upcoming') out.upcomingSkills.push(sk);
       }
     });
-    if (isLearned || uN > 0) {
+    if (isLearned || uAll > 0) {
       out.units.push({
         id: uid,
         title: reviewShort_(u),
         learned: isLearned,
         n: uN,
         ok: uOk,
+        fullTitle: String(u.title || '').replace(/\s*タイムアタック[！!]?\s*$/, ''),   // 開いた本に出す正式な名前
+        all: uAll,   // 全期間の問題数（本の厚さ）
+        allOk: uAllOk,   // 全期間の正解数（正解数の多い順）
         acc: uN > 0 ? Math.round((uOk / uN) * 100) : null,
-        status: statusOf_(uN, uOk),
+        status: statusOf_(uAll, uN, uOk),
         types: typeList
       });
     }
   });
 
   return out;
+}
+
+/**
+ * 直近の成績：新しい週から足していき、全期間の問題数の 25% に届いた所まで（ただし最低 20 問）。
+ * 苦手だった時期の成績がいつまでも残らないようにする。週ごとの集計なので、境目の週は丸ごと入る。
+ * rows: [{ w: 'YYYY-MM-DD', n, ok }] → { n, ok, all }（n・ok は直近、all は全期間の問題数）
+ */
+var RV_RECENT_SHARE_ = 0.25, RV_RECENT_MIN_ = 20;
+function reviewRecent_(rows) {
+  var all = 0, allOk = 0;
+  rows.forEach(function (r) { all += r.n; allOk += r.ok; });
+  var need = Math.max(Math.ceil(all * RV_RECENT_SHARE_), RV_RECENT_MIN_);
+  var sorted = rows.slice().sort(function (a, b) { return a.w < b.w ? 1 : a.w > b.w ? -1 : 0; });
+  var n = 0, ok = 0;
+  for (var i = 0; i < sorted.length && n < need; i++) { n += sorted[i].n; ok += sorted[i].ok; }
+  return { n: n, ok: ok, all: all, allOk: allOk };
 }
 
 /** セッション開始時（または練習1問生成時）の出題スナップショットを作る */
@@ -4939,64 +4967,3 @@ function reviewPracticeCtx_(c, mail, mode) {
   return ctx;
 }
 
-/** むせいげんの1問。採点の正本（答え・単元・型）をサーバーに控え、画面には控えの番号だけ渡す */
-function reviewPracticeItem_(it, mail) {
-  var ans = it.f.map(function (k) { return it.ans[k]; });
-  var pid = Utilities.getUuid().slice(0, 12);
-  var m = it.meta || {};
-  cache_().put('rvp_' + mail + '_' + pid, JSON.stringify({
-    u: m.srcUnit, t: m.origT, tag: String(it.tag || ''), f: it.f, ans: it.ans,
-    ao: m.answerOrder || null, sc: m.scale || null, bt: !!m.byTotal
-  }), TTL.session);
-  return {
-    ok: true, q: it.q, f: it.f, ans: ans,
-    ruler: it.ruler || null, t: it.t || null, dial: it.dial || null,
-    rows: it.rows || null, veil: (it.veil == null ? null : it.veil),
-    fig: it.fig || null, col: it.col ? 1 : 0,
-    meta: it.meta || null, pid: pid
-  };
-}
-
-/**
- * 復習TA「むせいげん」モードの記録保存。
- * items: [{ pid, h: [[答え...], ...（打った順）], tk }]
- * 正誤はサーバーの控えで判定する（画面の申告は使わない）。控えの無い・使用済みの問題は記録しない。
- */
-function submitReviewPractice(mode, items) {
-  var mail = email_();
-  var c = child_(mail);
-  if (!c) return { ok: false, msg: '名簿外のため記録しません' };
-  if (!UNIT.isReview) return { ok: false, msg: '復習TAではない単元です' };
-  if (!Array.isArray(items) || !items.length) return { ok: true, saved: 0 };
-
-  var allowed = {};
-  reviewUnits_(UNIT.grade).forEach(function (id) { allowed[id] = true; });
-  var cache = cache_(), lbItems = [];
-  var keys = items.slice(0, 100).map(function (it) { return it && it.pid ? 'rvp_' + mail + '_' + String(it.pid) : ''; });
-  var got = cache.getAll(keys.filter(String));
-  for (var i = 0; i < keys.length; i++) {
-    var raw = keys[i] && got[keys[i]];
-    if (!raw) continue;
-    var pv = JSON.parse(raw);
-    if (!allowed[pv.u] || !pv.t) continue;
-    var hist = Array.isArray(items[i].h) ? items[i].h.slice(0, 20) : [];
-    if (!hist.length) continue;
-    var qq = { f: pv.f, ans: pv.ans, meta: { answerOrder: pv.ao, scale: pv.sc } };
-    var hit = match_(hist[hist.length - 1], qq, pv.bt);
-    var ok = hist.length === 1 && hit;
-    var o = {
-      i: lbItems.length, q: pv.tag, t: pv.t,
-      a: [].concat(hist[hist.length - 1]).join('/'),
-      tries: hist.length, hit: hit, ok: ok,
-      skill: 'math/' + pv.u + '/' + pv.t
-    };
-    var tk = Number(items[i].tk) || 0;
-    if (ok && tk > 0) o.first = tk;
-    lbItems.push(o);
-  }
-  keys.forEach(function (k) { if (k) cache.remove(k); });   // 同じ問題を2度記録しない
-  if (!lbItems.length) return { ok: true, saved: 0 };
-
-  var w = lbWriteSession_({ mode: Number(mode) || 1 }, mail, true, lbItems);
-  return { ok: true, saved: w ? lbItems.length : 0 };
-}
