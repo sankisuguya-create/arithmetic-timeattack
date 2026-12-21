@@ -64,6 +64,8 @@ console.log('ok 代わりに取り組む');
   ctx.Base = { hubId: () => 'HUB', roster: () => [{ lid: 'La', mail: 'a@kyoiku.edu.nishi.or.jp' }, { lid: 'Lt', mail: '' }] };
   const out = ctx.lbLegacySessions_('kuku', '2026-11-10T00:00:00+09:00');
   assert.equal(out.length, 1, '名簿にない人・境目より後は取り込まない');
+  assert.equal(ctx.lbLegacySessions_('kuku', '2026-10-01T10:00:05+09:00').length, 0, '新しい形の最初の回（log が少し早い）を二重に数えない');
+  assert.equal(ctx.lbLegacySessions_('review3', '2026-11-10T00:00:00+09:00').length, 0, '学年まとめの単元に過去の記録は無い');
   const sk = out[0].skills;
   assert.equal(out[0].lid, 'La'); assert.equal(out[0].app, 'tamath'); assert.equal(out[0].context, 'live');
   assert.equal(JSON.stringify(sk['math/kuku/x7']), JSON.stringify({ n: 4, ok: 3, tn: 3, sl: 20.7, sl2: 142.9, mis: {} }));
