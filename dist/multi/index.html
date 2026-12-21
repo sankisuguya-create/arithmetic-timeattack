@@ -535,20 +535,21 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 .sh-row{flex:1;display:flex;align-items:flex-end;gap:3px;padding:0 6px;background:#6E4C2C;border-radius:4px 4px 0 0;box-shadow:inset 0 10px 14px rgba(0,0,0,.25);min-height:0;overflow:hidden}
 .sh-board{height:10px;flex:none;background:#C49565;border-radius:0 0 3px 3px;margin-bottom:6px}
 .sh-book{position:relative;flex:0 0 auto;border:0;border-radius:3px 3px 1px 1px;padding:0;cursor:pointer;font:inherit;line-height:1.12;box-shadow:inset -4px 0 0 rgba(0,0,0,.12),inset 3px 0 0 rgba(255,255,255,.25)}
-.sh-in{position:absolute;left:0;right:0;bottom:34px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.sh-in{position:absolute;left:0;right:0;bottom:42px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .sh-book .sy{width:min(24px,calc(100% - 4px));aspect-ratio:1;flex:none;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.9rem}
 .sh-book .nm{display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:.88rem;color:#1f1a14;background:rgba(255,255,255,.8);padding:4px 2px;border-radius:3px;overflow:hidden}
 .sh-book .nm>span{display:block}
 .sh-book .bands{position:absolute;bottom:8px;left:15%;width:70%;height:3px;background:rgba(0,0,0,.18)}
-/* ◎の本：地の色はそのまま、上と下だけ金の装丁。下は下端がまっすぐで上端が左右対称の山形、上はその上下反転
-   形は SVG の型抜き（mask）を本の幅いっぱいに伸ばす。左右対称なので、厚さが変わっても対称のまま */
-.sh-book.gold::before,.sh-book.gold::after{content:'';position:absolute;left:0;right:0;height:26px;
-  background:linear-gradient(90deg,#A8771F,#F3D27A 30%,#FFF1B8 45%,#E2B445 65%,#A8771F);
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 26' preserveAspectRatio='none'%3E%3Cpath d='M0 26V17H5Q8 17 9.5 10Q11 17 14 17H16Q19 17 20 4Q21 17 24 17H26Q29 17 30.5 10Q32 17 35 17H40V26Z'/%3E%3C/svg%3E") bottom/100% 100% no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 26' preserveAspectRatio='none'%3E%3Cpath d='M0 26V17H5Q8 17 9.5 10Q11 17 14 17H16Q19 17 20 4Q21 17 24 17H26Q29 17 30.5 10Q32 17 35 17H40V26Z'/%3E%3C/svg%3E") bottom/100% 100% no-repeat;
-  filter:drop-shadow(0 0 .6px #6B4A0E)}
-.sh-book.gold::after{bottom:3px}
-.sh-book.gold::before{top:3px;transform:scaleY(-1)}
+/* ◎の本：地の色はそのまま、上と下だけ革装の金の箔押し（参考：古い革装の背表紙）
+   太い線・細い線の帯で上下を区切り、間に左右対称の花の飾り。線は幅いっぱい、飾りは真ん中に固定の大きさなので、厚さが変わっても形が崩れない */
+.sh-book.gold::before,.sh-book.gold::after{content:'';position:absolute;left:3px;right:3px;height:30px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Cg fill='%23E2B445' stroke='%236B4A0E' stroke-width='.6' stroke-linejoin='round'%3E%3Cpath d='M10 1C11.6 3.6 11.6 5.6 10 8 8.4 5.6 8.4 3.6 10 1Z'/%3E%3Cpath d='M10 8C8 6 5 5.6 3 7.2 4.6 7.4 5.6 8.6 6 10.2 7.4 9 8.8 8.8 10 9.6 11.2 8.8 12.6 9 14 10.2 14.4 8.6 15.4 7.4 17 7.2 15 5.6 12 6 10 8Z'/%3E%3Cpath d='M10 9.6 8.6 12.4 10 15 11.4 12.4Z'/%3E%3Ccircle cx='2' cy='10.6' r='1'/%3E%3Ccircle cx='18' cy='10.6' r='1'/%3E%3C/g%3E%3C/svg%3E") center 7px/20px 16px no-repeat,
+    linear-gradient(#E2B445,#E2B445) 0 0/100% 2px no-repeat,linear-gradient(#8C6417,#8C6417) 0 2px/100% 1px no-repeat,
+    linear-gradient(#E2B445,#E2B445) 0 4px/100% 1px no-repeat,
+    linear-gradient(#E2B445,#E2B445) 0 25px/100% 1px no-repeat,
+    linear-gradient(#E2B445,#E2B445) 0 27px/100% 2px no-repeat,linear-gradient(#8C6417,#8C6417) 0 29px/100% 1px no-repeat}
+.sh-book.gold::before{top:5px}
+.sh-book.gold::after{bottom:5px;transform:scaleY(-1)}
 .sh-book.gold .nm{box-shadow:0 0 0 1.5px #C9982F}
 .sh-leg{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:.72rem;color:#FFF8E6;line-height:2}
 .sh-leg .rv-sym{font-size:.8rem;background:#fff;border-radius:50%;margin-right:2px}
@@ -561,23 +562,23 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 .ob .pg{background:#FFFDF6;padding:14px 16px;overflow:auto;font-size:.86rem;color:#2a2118}
 .ob .pl{border-radius:4px 0 0 4px;box-shadow:inset -14px 0 18px -12px rgba(0,0,0,.25)}
 .ob .pr{border-radius:0 4px 4px 0;box-shadow:inset 14px 0 18px -12px rgba(0,0,0,.25)}
-.ob h3{margin:.2rem 0 .4rem;font-size:1.3rem;line-height:1.9}
+.ob h3{margin:.2rem 0 .4rem;font-size:1.15rem;line-height:1.9;overflow-wrap:anywhere}
 .ob h4{margin:0 0 .3rem;font-size:1rem;line-height:1.9}
 .ob-st{display:flex;align-items:center;gap:.6rem}
 .ob-lbl{font-size:1.05rem;font-weight:800;line-height:2}
 .ob-kv{display:grid;grid-template-columns:auto 1fr;gap:.1rem .8rem;align-items:baseline;margin:.6rem 0;line-height:2}
-.ob-kv dt{color:#6b5a44;font-size:.82rem}.ob-kv dd{margin:0;font-size:1.05rem;font-weight:800;text-align:right}
+.ob-kv dt{color:#6b5a44;font-size:.82rem;white-space:nowrap}.ob-kv dd{margin:0;white-space:nowrap;font-size:1.05rem;font-weight:800;text-align:right}
 .ob .r1{padding:.35rem 0 .45rem;border-bottom:1px dashed #e7dcc4}
-.r1-h{display:flex;justify-content:space-between;align-items:center;gap:.5rem;line-height:2}
-.r1-n{font-size:1.05rem;font-weight:800}
-.r1-s{display:inline-flex;align-items:center;gap:.3rem;font-size:1.1rem;font-weight:800;white-space:nowrap}
+.r1-h{display:flex;align-items:center;gap:.6rem;line-height:2}
+.r1-n{font-size:1.05rem;font-weight:800;line-height:2;overflow-wrap:anywhere}
+.r1-s{flex:none;min-width:4.6em;justify-content:flex-end;display:inline-flex;align-items:center;gap:.3rem;font-size:1.1rem;font-weight:800;white-space:nowrap}
 .r1-s .rv-sym{font-size:1.3rem}
-.r1-bar{margin:.15rem 0 .45rem;height:8px;border-radius:4px;background:#EFE6D2;overflow:hidden}
+.r1-bar{flex:1;min-width:0;height:8px;border-radius:4px;background:#EFE6D2;overflow:hidden}
 .r1-bar i{display:block;height:100%;opacity:.6}.r1-bar i.good{background:#166534}.r1-bar i.learning{background:#92400e}.r1-bar i.weak{background:#b91c1c}.r1-bar i.upcoming{background:#64748b}
 .r1-c{white-space:nowrap;font-size:.8rem;color:#6b5a44;line-height:2.1}
 .ob .big{font-size:2.6rem;line-height:1.1}
 .ob .sub{color:#6b5a44;font-size:.8rem;line-height:2.2}
-.ob .pct{font-size:1.6rem;font-weight:800;line-height:1.3}
+.ob .pct{font-size:1.4rem;font-weight:800;line-height:1.3}
 .ob-close{position:absolute;right:-6px;top:-18px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:1.2rem;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#start.sh-anim,#start.sh-anim #rvShelf{transition:none}}
 /* 単元は横6の格子。押すと型ごとの結果を格子の下に出す */
@@ -1010,10 +1011,13 @@ function renderReviewStats_(){
     rowsEl.querySelectorAll('.sh-row').forEach(function(row){
       var w = row.clientWidth - 12, gap = 3;
       var tmax = Math.max(24, Math.floor((w - (perRow - 1) * gap) / perRow));
-      var top = Math.round(row.clientHeight * .16) + 32;   // いちばん低い本（84%）の上端の金の装丁より下から始める
+      var top = Math.round(row.clientHeight * .16) + 40;   // いちばん低い本（84%）の上端の金の装丁より下から始める
       row.querySelectorAll('.sh-book').forEach(function(b){
         b.style.width = Math.round(tmax * (.6 + .4 * Number(b.getAttribute('data-f')))) + 'px';
         b.querySelector('.sh-in').style.top = (top - (row.clientHeight - b.offsetHeight)) + 'px';
+        var inH = b.offsetHeight - (top - (row.clientHeight - b.offsetHeight)) - 42;   // 中身に使える高さ（下の装丁より上）
+        var fs = Math.max(9, Math.min(14, Math.floor((inH - 24 - 6 - 10) / (4 * 1.12))));   // 記号・すき間・余白を引き、4字が入る大きさ
+        b.querySelector('.nm').style.fontSize = fs + 'px';
       });
     });
   }
@@ -1047,9 +1051,9 @@ function renderReviewStats_(){
       '<p class="sub">' + rvRuby_('◎○△は 最近 といた 問題（これまでの 4分の1、少なくとも 20問）で 決まるよ。') + '</p></div>' +
       '<div class="pg pr"><h4>' + rvRuby_('モードごとの 結果') + '</h4>' + ((u.types || []).map(function(t){
         var ts = RV_STATUS_SYM[t.status] ? t.status : 'upcoming';
-        return '<div class="r1"><div class="r1-h"><span class="r1-n">' + rvRuby_(t.label) + '</span>' +
+        return '<div class="r1"><div class="r1-n">' + rvRuby_(t.label) + '</div>' +
+          '<div class="r1-h"><div class="r1-bar" aria-hidden="true"><i class="' + ts + '" style="width:' + (t.acc || 0) + '%"></i></div>' +
           '<span class="r1-s"><span class="rv-sym ' + ts + '" role="img" aria-label="' + RV_STATUS_LBL[ts] + '">' + RV_STATUS_SYM[ts] + '</span>' + (t.acc == null ? '' : t.acc + '%') + '</span></div>' +
-          '<div class="r1-bar" aria-hidden="true"><i class="' + ts + '" style="width:' + (t.acc || 0) + '%"></i></div>' +
           '<div class="r1-c">' + (t.all ? t.all + rvRuby_('問中 ') + (t.allOk || 0) + rvRuby_('問 正解') : rvRuby_('まだ といて いないよ')) + '</div></div>';
       }).join('') || rvRuby_('まだ 記録が ないよ')) + '</div></div>';
     ov.hidden = false;
