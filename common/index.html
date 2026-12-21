@@ -514,18 +514,31 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 .rv-box,.rv-breakdown{line-height:1.9}
 /* 単元は横6の格子。押すと型ごとの結果を格子の下に出す */
 .rv-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem}
-/* 成績エリア（案A）：左＝見出し・凡例・押した単元の内訳、右＝横3の格子（はみ出す分は格子の中でスクロール） */
-.rv-split{display:grid;grid-template-columns:34% minmax(0,1fr);gap:.9rem;align-items:start}
-.rv-left{display:flex;flex-direction:column;gap:.35rem;min-width:0}
-.rv-left .rv-head{flex-direction:column;align-items:flex-start;gap:0;margin:0;line-height:2.3}
-.rv-left .rv-legend{flex-direction:column;gap:0;margin:0;line-height:2.4}
-.rv-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;max-height:13.6rem;overflow-y:auto;overscroll-behavior:contain;padding:2px}
-.rv-grid3 .rv-cell{min-height:4.2rem;justify-content:center}
-.rv-detail{border:1px dashed var(--line,#e2e8f0);border-radius:10px;padding:.35rem .55rem;font-size:.76rem;line-height:2.4}
-.rv-detail .rv-dt{font-weight:800;font-size:.86rem}
-.rv-drow{display:flex;justify-content:space-between;align-items:center;gap:.4rem}
-.rv-drow .rv-sym{font-size:1rem}
-.rv-left .rv-legend>span,.rv-drow{padding-top:.7em;line-height:1.3}   /* 上にふりがなの場所を空ける */
+/* 成績エリア（案A）：左＝見出し・凡例・押した単元の内訳、右＝横3の格子
+   - 格子の高さは「マス3段ちょうど」。左は同じ高さに伸ばし、上端・下端をそろえる
+   - マスの中は 名前／正答率／記号 の3段を固定。正答率が無いマスも段を空けて、記号の高さをそろえる
+   - 文字の大きさは 見出し・本文・小 の3段だけ（ふりがなと記号を除く）
+   - ふりがなの有無で行の高さが変わらないよう、左の行はすべて同じ高さにする */
+.rv-box{--rv-cell:4.5rem;--rv-gap:.4rem;--rv-line:1.75rem;--rv-fs:.8rem;--rv-fs-s:.72rem}
+.rv-split{display:grid;grid-template-columns:36% minmax(0,1fr);gap:.9rem;align-items:stretch}
+.rv-left{display:flex;flex-direction:column;min-width:0;height:calc(3 * var(--rv-cell) + 2 * var(--rv-gap))}
+.rv-left .rv-head{display:block;margin:0}
+.rv-left .rv-t,.rv-left .rv-sub,.rv-left .rv-legend>span,.rv-detail .rv-dt,.rv-drow{height:var(--rv-line);display:flex;align-items:flex-end;padding:0;line-height:1.3}
+.rv-left .rv-t{font-size:.95rem}
+.rv-left .rv-sub{font-size:var(--rv-fs-s)}
+.rv-left .rv-legend{display:grid;grid-template-columns:1fr 1fr;gap:0 .4rem;margin:0;font-size:var(--rv-fs-s)}
+.rv-left .rv-legend>span{gap:.25rem}
+.rv-left .rv-legend .rv-sym{font-size:var(--rv-fs)}
+.rv-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:var(--rv-cell);gap:var(--rv-gap);height:calc(3 * var(--rv-cell) + 2 * var(--rv-gap));overflow-y:auto;overscroll-behavior:contain;align-content:start}
+.rv-grid3 .rv-cell{min-height:0;height:var(--rv-cell);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;padding:.35rem .25rem .3rem}
+.rv-grid3 .rv-uname{font-size:var(--rv-fs);line-height:1.4;height:1.4em;white-space:nowrap}
+.rv-grid3 .rv-acc{font-size:var(--rv-fs-s);line-height:1.2;height:1.2em}
+.rv-grid3 .rv-cell .rv-sym{margin:auto 0}
+.rv-grid3 .rv-sym{font-size:1.2rem}
+.rv-detail{flex:1;min-height:0;overflow-y:auto;margin-top:.35rem;border:1px dashed var(--line,#e2e8f0);border-radius:10px;padding:0 .55rem .35rem;font-size:var(--rv-fs-s)}
+.rv-detail .rv-dt{font-size:var(--rv-fs);font-weight:800}
+.rv-drow{justify-content:space-between;gap:.4rem}
+.rv-drow .rv-sym{font-size:var(--rv-fs)}
 @media(max-width:560px){.rv-split{grid-template-columns:1fr}}
 .rv-cell{min-height:5.2rem;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:.25rem;padding:.4rem .25rem;border:1px solid var(--line,#e2e8f0);border-radius:10px;background:#fff;cursor:pointer;font:inherit;text-align:center;line-height:1.5}
 .rv-cell[aria-expanded="true"]{border-color:#334155;box-shadow:inset 0 0 0 1px #334155}
@@ -882,7 +895,7 @@ function renderReviewStats_(){
     '<div class="rv-grid3">' + units.map(function(u, idx){
       return '<button type="button" class="rv-cell" data-rv-idx="' + idx + '" aria-expanded="false" aria-controls="rvDetail">' +
         '<span class="rv-uname">' + esc(rvTitle_(u.title)) + '</span>' +
-        (u.acc == null ? '' : '<span class="rv-acc">' + u.acc + '%</span>') + badge(u.status) + '</button>';
+        '<span class="rv-acc">' + (u.acc == null ? '' : u.acc + '%') + '</span>' + badge(u.status) + '</button>';   // 正答率が無くても段は空ける
     }).join('') + '</div></div>';
   el.innerHTML = html;
   var panel = $('rvDetail');
