@@ -509,7 +509,7 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 #rvShelf rt,.rv-breakdown rt{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);font-size:max(.55em,8.5px);font-weight:500;letter-spacing:0;white-space:nowrap;line-height:1.1}
 .rv-breakdown{line-height:1.9}
 /* 本だな：左の全高。2段。背表紙＝単元。押すと開いた本で型ごとの結果を出す
-   - 厚さは解いた問題数（平方根で縮める）。いちばん厚くても1段 RV_SHELF_PER_ROW 冊が入る幅から決める
+   - 厚さは解いた問題数（平方根で縮める）。いちばん厚くても2段で RV_SHELF_CAP 冊が入る幅から決める
    - 記号と単元名は、本の高さによらず同じ高さから始める（中身の高さを段の高さから px で決める） */
 #start.shelfmode{padding-left:calc(min(46vw,620px) + 1rem);padding-right:1.2rem}
 #start.sh-anim{transition:padding-left .25s ease-out}
