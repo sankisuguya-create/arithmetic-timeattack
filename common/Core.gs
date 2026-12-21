@@ -4901,11 +4901,11 @@ function wrapReviewItem_(it, srcUnit, srcMode) {
 function reviewGenFromCtx_(rand, mode, rvCtx) {
   var pairs = (rvCtx && rvCtx.pairs) || [];
   if (!pairs.length && rvCtx && rvCtx.guest) {
-    // おためし（名簿外）は既習設定が無いので、同学年単元の先頭モードで見せる
-    var allU = reviewUnits_((rvCtx && rvCtx.grade) || UNIT.grade);
-    if (allU.length && UNIT_DEFS[allU[0]].modes && UNIT_DEFS[allU[0]].modes.length) {
-      pairs = [[allU[0], Number(UNIT_DEFS[allU[0]].modes[0].id)]];
-    }
+    pairs = [];   // rvCtx の配列は書き換えない
+    // おためし（名簿外。先生が自分のアカウントで開いた時など）は既習の設定が無いので、同学年の全単元・全モードから出す
+    reviewUnits_(rvCtx.grade || UNIT.grade).forEach(function (uid) {
+      (UNIT_DEFS[uid].modes || []).forEach(function (m) { pairs.push([uid, Number(m.id)]); });
+    });
   }
   if (!pairs.length) return null;
 
