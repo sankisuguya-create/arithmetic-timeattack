@@ -922,10 +922,11 @@ function rvBgDraw_(){
   c.globalAlpha = 1;
 }
 /* 自分の本だな。1冊＝1単元。
-   - 1段に RV_SHELF_PER_ROW 冊・2段。わくわく算数3年の単元（上下巻で18前後）が、全部いちばん厚くなっても入る数
+   - 2段で RV_SHELF_CAP 冊。わくわく算数3年の単元のうち TA にするもの（2時間以下の小単元は TA にしないので数えない）が、
+     全部いちばん厚くなっても入る数。仮の値：教科書の時数で確かめて直す
    - 厚さは解いた問題数（全期間）。いちばん多い本を最大の厚さにし、平方根で差を縮める
    - 並び（単元の順・厚い順・正答率の低い順）と畳み具合は端末に覚える */
-var RV_SHELF_PER_ROW = 9;
+var RV_SHELF_CAP = 16;
 var RV_SPINE_COLORS = ['#E7A08C','#9DBCE3','#B5D49A','#D2B4E6','#F0D27C','#93D2C6','#EAA9C3','#CDBE9E','#A9C7DD'];
 var RV_SORTS = [
   { k: 'unit', label: '単元順' },
@@ -987,7 +988,7 @@ function renderReviewStats_(){
   if(note) return;
 
   var maxAll = Math.max.apply(null, units.map(function(u){ return u.all || 0; }).concat([1]));
-  var perRow = Math.max(RV_SHELF_PER_ROW, Math.ceil(units.length / 2));
+  var perRow = Math.ceil(Math.max(RV_SHELF_CAP, units.length) / 2);
   var rowsEl = el.querySelector('.sh-rows');
   function books(ord){
     var out = '';
