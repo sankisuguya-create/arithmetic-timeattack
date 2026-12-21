@@ -31,6 +31,12 @@ const srcs = new Set(all.reviewQueueFromCtx_(7, 1, 200, ctx).map(x => x.meta.src
 assert.deepEqual([...srcs].sort(), ['kuku', 'length'], '既習の単元だけが出る');
 console.log('ok 出題範囲は token の値だけで決まる');
 
+// おためし（先生が自分のアカウントで開いた時）：1つの単元に固定せず、同学年の全単元から1問ごとに選ぶ
+const gq = all.reviewQueueFromCtx_(11, 1, 600, { grade: 3, pairs: [], weak: [], upcoming: [], guest: true });
+assert.deepEqual([...new Set(gq.map(x => x.meta.srcUnit))].sort(), [...g3].sort(), 'おためしでも全単元が出る');
+assert.ok(gq.filter((x, i) => i && x.meta.srcUnit === gq[i - 1].meta.srcUnit).length < 150, '1問ごとに選び直す');
+console.log('ok おためしは全単元から');
+
 // にがて：苦手の型に寄る
 const wk = { grade: 3, pairs: [['kuku', 1], ['length', 1]], weak: ['math/length/' + all.UNIT_DEFS.length.gen(all.rng_(1), 1).t], upcoming: [] };
 const lenShare = all.reviewQueueFromCtx_(9, 2, 200, wk).filter(x => x.meta.srcUnit === 'length').length;
