@@ -503,7 +503,15 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 @media(max-height:570px){.prime-diagram{height:32vh}.prime-main{min-height:120px}.prime-value{font-size:72px}#play.prime-mode .stage{padding-top:42px;bottom:12px}.prime-current{padding:5px 0;min-height:36px}}
 @media(max-width:480px){#play.prime-mode .stage{padding-left:12px;padding-right:12px}.prime-main{gap:8px}.prime-origin{font-size:13px}#play.prime-mode .stage{width:58%;padding-left:6px;padding-right:6px}#play.prime-mode #primeKeys{width:42%;gap:5px;padding:6px}.prime-main{grid-template-columns:1fr;min-height:0}.prime-diagram{height:25vh}#primeKeys button{font-size:20px}.prime-current{font-size:17px}.prime-previous{font-size:15px}.prime-value{font-size:72px}}
 /* ---- 3年生TA：自分の学習結果・結果画面の単元別内訳 ---- */
-.rv-box{width:min(680px,94vw);margin:.8rem auto .2rem;background:rgba(255,255,255,.92);border:1.5px solid var(--line,#e2e8f0);border-radius:16px;padding:.8rem .95rem;box-shadow:0 4px 16px rgba(15,23,42,.06);text-align:left}
+.rv-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:0 .2rem;border:0;background:transparent;font:inherit;cursor:pointer;text-align:left;color:#1e293b}
+.rv-toggle .rv-t{font-weight:800;font-size:.95rem}
+.rv-toggle .rv-caret{font-size:.8rem;color:var(--mute,#64748b);transition:transform .2s}
+.rv-toggle[aria-expanded="true"] .rv-caret{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.rv-toggle .rv-caret{transition:none}}
+.rv-body{margin-top:.35rem}
+.rv-body[hidden]{display:none}
+.rv-box.closed{padding-top:.2rem;padding-bottom:.2rem}
+.rv-box{width:min(680px,94vw);margin:.8rem auto .2rem;background:rgba(255,255,255,.97);border:1.5px solid var(--line,#e2e8f0);border-radius:16px;padding:.8rem .95rem;box-shadow:0 4px 16px rgba(15,23,42,.06);text-align:left}
 .rv-head{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin-bottom:.5rem}
 .rv-head .rv-t{font-weight:800;font-size:.95rem;color:#1e293b}
 .rv-head .rv-sub{font-size:.76rem;color:var(--mute,#64748b)}
@@ -576,6 +584,7 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
     <button type="button" data-off="0" aria-label="ず あり" aria-pressed="true"></button>
     <button type="button" data-off="1" aria-label="ず なし" aria-pressed="false"></button>
   </div>
+  <canvas id="rvBg" class="floorcv" aria-hidden="true" hidden></canvas>
   <canvas id="floorBase" class="floorcv" aria-hidden="true" hidden></canvas>
   <canvas id="floorGrow" class="floorcv" aria-hidden="true" hidden></canvas>
   <div class="apptitle">よみこみ中<span class="ldots" aria-hidden="true"></span></div>
@@ -776,7 +785,7 @@ var OPS = {'+':'+', '-':'−', '×':'×', '÷':'÷', '=':'='};
    写し元は common/Core.gs の QI_ — contract.test.cjs が一致を検査する。
    添字はここから引く（x[QI.F] のように）。配列の並び自体は変えない */
 var QI = { Q:0, F:1, ANS:2, RULER:3, T:4, DIAL:5, ROWS:6, VEIL:7, FIG:8, COL:9, META:10 };
-var IS_REVIEW = false, RV_READY = true, RV_STATS = null, RV_LEARNED_N = 0, rvSessMap = {}, rvPracBuf = [];
+var IS_REVIEW = false, RV_READY = true, RV_STATS = null, RV_LEARNED_N = 0, rvSessMap = {};
 /* 児童画面の語は漢字にふりがなを付ける。[漢字, よみ] の並びは長い語から当てる。
    単元名・型の名前は Unit.gs にふりがなが無いので、ここの辞書で付ける（辞書に無い漢字はそのまま出る） */
 var RV_RUBY = [
@@ -840,24 +849,63 @@ function renderRvBreakdown_(){
       '<span class="rv-bnum"><b>' + r.ok + '</b> / ' + r.n + ' もん</span></div>';   // 2行の単元名にふりがなが重なるので、ここはひらがな
   }).join('') + '</div>';
 }
-function rvPracPush_(q, hit, firstTry, tk){
-  if(!IS_REVIEW || !practice || pRecorded || !q || !q.meta || !SRV || CFG.guest) return;
-  if(!q.pid) return;
-  // 正誤はサーバーが控えで決める。送るのは控えの番号と打った答えの順だけ
-  rvPracBuf.push({ pid: q.pid, h: curAns.slice(0, 20), tk: Number(tk) || 0 });
-  if(rvPracBuf.length >= 10) rvPracFlush_();
-}
-function rvPracFlush_(){
-  if(!IS_REVIEW || !rvPracBuf.length || !SRV || CFG.guest) return;
-  var batch = rvPracBuf.splice(0, rvPracBuf.length);
-  google.script.run.withFailureHandler(function(){
-    // 失敗時は次の機会に送るため先頭に戻す
-    rvPracBuf = batch.concat(rvPracBuf).slice(0, 100);
-  }).submitReviewPractice(pMode || 1, batch);
-}
-window.addEventListener('pagehide', function(){ if(IS_REVIEW && rvPracBuf.length) rvPracFlush_(); });
 /* 3年生TAで出せる問題が無い時（単元ごとに配った・既習が未設定）は始めない。理由は開始画面の枠に出ている */
 function rvCanPlay_(){ return !IS_REVIEW || (RV_READY && RV_LEARNED_N > 0) || !!CFG.guest; }
+/* 3年生TAの背景：黄色い廊下に、単元名を書いた色付きの段ボールが積まれている。
+   動かない絵。メニューを出した時と画面の大きさが変わった時だけ描く（課題の外・軽さ：learning-motivation M4・M5・M8） */
+var RV_BOX_COLORS = ['#E9C9A0','#F2B8A2','#B9D6F2','#C7E3B0','#E6C3EA','#F5DE9A','#AEE0D8','#F3C1D3','#D7CDB8'];
+function rvBgDraw_(){
+  var cv = $('rvBg');
+  if(!cv) return;
+  if(!IS_REVIEW){ cv.hidden = true; return; }
+  var host = $('start'), W = host.clientWidth, H = host.clientHeight;
+  if(!W || !H) return;
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.hidden = false;
+  var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var vx = W * .5, vy = H * .4, bw = W * .18, bh = H * .18, L = vx - bw / 2, R = vx + bw / 2, T = vy - bh / 2, B = vy + bh / 2;
+  function poly(p, fill, stroke){ c.beginPath(); c.moveTo(p[0][0], p[0][1]); for(var i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); c.closePath();
+    if(fill){ c.fillStyle = fill; c.fill(); } if(stroke){ c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); } }
+  poly([[0,0],[W,0],[R,T],[L,T]], '#F3EFD2');
+  poly([[0,H],[W,H],[R,B],[L,B]], '#E3D7A6');
+  poly([[0,0],[L,T],[L,B],[0,H]], '#EFE4AE');
+  poly([[W,0],[R,T],[R,B],[W,H]], '#ECE0A7');
+  poly([[L,T],[R,T],[R,B],[L,B]], '#F6F0CF');
+  c.strokeStyle = 'rgba(170,150,80,.16)'; c.lineWidth = 1;
+  for(var i = 1; i < 26; i++){ var t = i / 26;
+    c.beginPath(); c.moveTo(t * L, t * T); c.lineTo(t * L, H + (B - H) * t); c.stroke();
+    c.beginPath(); c.moveTo(W + (R - W) * t, t * T); c.lineTo(W + (R - W) * t, H + (B - H) * t); c.stroke(); }
+  for(var k = 0; k < 5; k++){ var s = Math.pow(.55, k), lw = W * .2 * s, yy = T - (T - H * .05) * s;
+    c.fillStyle = 'rgba(255,255,245,.95)'; c.fillRect(vx - lw / 2, yy - 12 * s, lw, 20 * s);
+    c.strokeStyle = 'rgba(180,170,120,.35)'; c.strokeRect(vx - lw / 2, yy - 12 * s, lw, 20 * s); }
+  // 段ボール：左右の壁ぎわに、奥から手前へ。単元名は格子と同じ短い名前
+  var names = ((RV_STATS && RV_STATS.units) || []).map(function(u){ return rvTitle_(u.title); });
+  var slots = [[.08,0,2],[.42,0,1],[.68,0,3],[.08,1,1],[.42,1,3],[.7,1,2]];   // [奥行き(0=手前), 左0/右1, 段数]
+  var n = 0, list = [];
+  slots.forEach(function(sl){ for(var h = 0; h < sl[2]; h++) list.push({ d: sl[0], side: sl[1], h: h, i: n++ }); });
+  list.sort(function(a, b){ return b.d - a.d || a.h - b.h; });
+  c.globalAlpha = .82;   // 前面のカード・文字より目立たせない
+  list.forEach(function(bx){
+    var d = bx.d, sc = 1 - d * (1 - bw / W), fy = H + (B - H) * d;
+    var bwid = W * .12 * sc, bht = H * .11 * sc, gap = W * .004 * sc;
+    var x = bx.side ? (W + (R - W) * d) - gap - bwid : (L * d) + gap, y = fy - bht * (bx.h + 1) - 2 * sc;
+    var col = RV_BOX_COLORS[bx.i % RV_BOX_COLORS.length];
+    var dx = (vx - (x + bwid / 2)) * .12, dy = (vy - y) * .12;   // 奥へ向かう面
+    poly([[x, y], [x + bwid, y], [x + bwid + dx, y + dy], [x + dx, y + dy]], col, 'rgba(110,90,50,.35)');                 // 上の面
+    var sx = bx.side ? x : x + bwid;
+    poly([[sx, y], [sx + dx, y + dy], [sx + dx, y + bht + dy], [sx, y + bht]], 'rgba(0,0,0,.06)', 'rgba(110,90,50,.3)');   // 横の面（陰）
+    poly([[x, y], [x + bwid, y], [x + bwid, y + bht], [x, y + bht]], col, 'rgba(110,90,50,.45)');                          // 正面
+    c.fillStyle = 'rgba(160,130,80,.35)'; c.fillRect(x + bwid * .44, y, bwid * .12, bht * .32);                              // テープ
+    var name = names.length ? names[bx.i % names.length] : '';
+    if(name && bwid > 46){
+      c.fillStyle = 'rgba(40,40,40,.72)';
+      c.font = '700 ' + Math.max(10, Math.round(bht * .3)) + 'px system-ui, sans-serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(name, x + bwid / 2, y + bht * .64, bwid * .9);
+    }
+  });
+  c.globalAlpha = 1;
+}
 function renderReviewStats_(){
   var el = $('rvStatsBox');
   if(!el) return;
@@ -897,7 +945,20 @@ function renderReviewStats_(){
         '<span class="rv-uname">' + esc(rvTitle_(u.title)) + '</span>' +
         '<span class="rv-acc">' + (u.acc == null ? '' : u.acc + '%') + '</span>' + badge(u.status) + '</button>';   // 正答率が無くても段は空ける
     }).join('') + '</div></div>';
-  el.innerHTML = html;
+  // 畳める（既定は畳む。開け閉めは端末に覚える）。畳んでいる間は背景の廊下が広く見える
+  var openK = 'rvOpen:' + APP_ID, isOpen = false;
+  try { isOpen = localStorage.getItem(openK) === '1'; } catch (e) {}
+  el.innerHTML = '<button type="button" class="rv-toggle" aria-expanded="' + isOpen + '" aria-controls="rvBody">' +
+    '<span class="rv-t">' + rvRuby_('自分の 学習の 結果') + '</span><span class="rv-caret" aria-hidden="true">▼</span></button>' +
+    '<div class="rv-body" id="rvBody"' + (isOpen ? '' : ' hidden') + '>' + html.replace(head, '<div class="rv-head">') + '</div>';
+  el.classList.toggle('closed', !isOpen);
+  el.querySelector('.rv-toggle').addEventListener('click', function(){
+    isOpen = !isOpen;
+    this.setAttribute('aria-expanded', String(isOpen));
+    $('rvBody').hidden = !isOpen;
+    el.classList.toggle('closed', !isOpen);
+    try { localStorage.setItem(openK, isOpen ? '1' : '0'); } catch (e) {}
+  });
   var panel = $('rvDetail');
   function open(idx){
     var u = units[idx];
@@ -2750,7 +2811,7 @@ function batsu_(W, H){
   return cv;
 }
 function floorOnShow(id){
-  if(id === 'start') menuFigDraw_();
+  if(id === 'start'){ menuFigDraw_(); rvBgDraw_(); }
   if(id !== 'start'){ floorReplayEnd_(); floorSettle_(); return; }   // メニューを離れたら演出は打ち切って焼き付ける
   floorLater_(true);                              // 本番から戻った時は、増えた分がここで育つ
 }
@@ -3452,7 +3513,7 @@ $('figTog').addEventListener('click', function(e){
   e.stopPropagation();
   var b = e.target.closest('button'); if(b) figSet_(b.getAttribute('data-off') === '1', b);
 });   // 数字キーでモードを選ぶ操作に取られない
-window.addEventListener('resize', function(){ if(scr === 'start') menuFigDraw_(); });
+window.addEventListener('resize', function(){ if(scr === 'start'){ menuFigDraw_(); rvBgDraw_(); } });
 
 /* rows の1トークン。next() は '_' が消費する次の欄番号を返す */
 function rowTokHtml_(q, tok, next){
@@ -3694,7 +3755,6 @@ function submit(){
     // （遅らせると60秒あたりの問題数が減り、過去のベストと比べられなくなる）
     if(isPick_(q)) pickOk_(q); else ghostAnswer_(q);
     rvRecordBreakdown_(q, true);
-    if(practice && !pRecorded) rvPracPush_(q, true, curAns.length === 1, 0);
     if(!practice || pRecorded) pushItem();
     miss = 0;
     nextQuestion();
@@ -3728,7 +3788,6 @@ function submit(){
       setHelp();
       if(miss >= CFG.missLimit){
         rvRecordBreakdown_(q, false);
-        if(practice && !pRecorded) rvPracPush_(q, false, false, 0);
         if(!practice || pRecorded) pushItem();
         miss = 0; nextQuestion();
       }else{
@@ -3991,7 +4050,7 @@ function pFetchOne_(){
       r.f.forEach(function(u, i){ a[u] = r.ans[i]; });
       // キュー項目の形は packQueue_（Core.gs の QI_）と同じ。こちらはキーで届く
       pBuf.push({q:r.q, f:r.f, ans:a, ruler:r.ruler||null, t:r.t||null, dial:r.dial||null,
-                 rows:r.rows||null, veil:(r.veil == null ? null : r.veil), fig:r.fig||null, col:!!r.col, meta:r.meta||null, pid:r.pid||null});
+                 rows:r.rows||null, veil:(r.veil == null ? null : r.veil), fig:r.fig||null, col:!!r.col, meta:r.meta||null});
       pDiag_('れんしゅうの 1もんの おうふく ' + (Date.now() - t0) + 'ms');
     }else{ pFail++; }
   }).withFailureHandler(function(){ if(gen !== pGen) return; pFetching = Math.max(0, pFetching - 1); pFail++; })
@@ -4298,7 +4357,6 @@ function goBack(){
     show(practice ? (pTimed ? 'ptime' : 'ptype') : 'start');
   }else if(scr === 'play'){
     cancelAnimationFrame(raf);
-    if(practice && !pRecorded) rvPracFlush_();
     show(practice ? (pTimed ? 'ptime' : 'ptype') : 'start');
   }
 }
@@ -4455,6 +4513,7 @@ function applyBoot(r, live){
   RV_STATS = r.reviewStats || null;
   RV_LEARNED_N = Number(r.reviewLearnedCount) || 0;
   renderReviewStats_();
+  if(scr === 'start') rvBgDraw_();
   document.body.classList.toggle('special-unit',r.unit.category === 'special');
   primeKeys_();
   UNITS = r.unit.units || {};

@@ -14,11 +14,10 @@ UNIT_DEFS['review3'] = {
   titleRuby: ['3', ['年生', 'ねんせい']],
   teacherTitle: '3年生TA 設定・分析',
   isReview: true,
-  totalFloor: true,
 
   defaults: {
     limit_sec: 180,
-    floor_on: 1,
+    floor_on: 0,   // 背景の床は使わない（段ボールの廊下の背景を描く）
     floor_per_answer: 0.75
   },
 
