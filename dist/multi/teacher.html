@@ -524,11 +524,16 @@ details.cadv .pick{min-width:4.5rem}
 /* 3年生TA：既習の単元・モード */
 .rvl-box{margin-top:1rem}
 .rvl-lede{margin:.2rem 0 .6rem}
-.rvl-wrap{overflow-x:auto}
-.rvl-th{font-size:.75rem;white-space:nowrap}
-.rvl-mode{font-weight:400;color:#64748b}
-.rvl-cls{white-space:nowrap;font-weight:700}
-.rvl-cell{text-align:center}
+.rvl-cls{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .8rem}
+.rvl-cls button{min-height:48px;min-width:5.5rem;padding:0 1rem;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-weight:700;color:inherit;cursor:pointer}
+.rvl-cls button[aria-pressed="true"]{border-color:#0F5EA8;background:#D7E8F8}
+.rvl-u{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:.4rem 1rem;align-items:start;padding:.55rem 0;border-top:1px solid var(--line)}
+.rvl-ms{display:flex;flex-wrap:wrap;gap:.4rem}
+.rvl-u label{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;box-sizing:border-box;padding:.3rem .8rem;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-size:.9rem;cursor:pointer}
+.rvl-u label.rvl-all{font-weight:700;font-size:1rem}
+.rvl-u label:has(input:checked){border-color:#0F5EA8;background:#D7E8F8}
+.rvl-u input[type=checkbox]{width:22px;height:22px;flex:none;margin:0}
+@media(max-width:760px){.rvl-u{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -579,7 +584,7 @@ details.cadv .pick{min-width:4.5rem}
   <!-- 3年生TA専用：既習の単元・モード（新単元追加時に自動で列が増える。既定はすべて OFF） -->
   <div class="box rvl-box" id="rvLearnedBox" style="display:none">
     <div class="boxhead"><h2>既習の単元・モード（出題範囲）</h2></div>
-    <p class="stat rvl-lede">チェックを入れた単元・モードだけが、そのクラスの「ぜんぶランダム」「にがてランダム」に出題されます。新しい単元が追加された時は未チェック（OFF）で並びます。</p>
+    <p class="stat rvl-lede">チェックを入れた単元・モードだけが、そのクラスに出題されます。単元名を押すと、その単元のモードをまとめて選べます。</p>
     <div id="rvLearnedWrap" class="rvl-wrap"></div>
     <div class="bar">
       <button id="rvLearnedSave" class="bkey go" type="button">既習設定を保存</button>
@@ -1399,56 +1404,74 @@ $('clsSave').onclick = function(){
 };
 
 /* ---- 3年生TA専用：既習の単元・モード設定 ---- */
-var RVL = null;
+/* 学級を1つ選び、単元ごとに選ぶ。1つの表に全学級×全モードを並べると 60列になり、見えず・押せなかった（2026-12） */
+var RVL = null, rvlCi = 0, rvlDirty = {};   // rvlDirty：まだ保存していない学級（番号）
 function loadReviewLearned(){
+  $('rvLearnedBox').style.display = '';
+  setStat('rvLearnedStat', '読み込み中…', false);
   google.script.run.withSuccessHandler(function(r){
-    if(!r || !r.ok) return;
-    RVL = r;
-    $('rvLearnedBox').style.display = '';
+    if(!r || !r.ok){ setStat('rvLearnedStat', '読み込めません: ' + ((r && r.msg) || ''), true); return; }
+    RVL = r; rvlCi = 0; rvlDirty = {};
+    setStat('rvLearnedStat', '', false);
     renderReviewLearned();
-  }).withFailureHandler(function(){ /* 通常単元や未対応環境では何もしない */ }).listReviewLearned();
+  }).withFailureHandler(function(e){ setStat('rvLearnedStat', '読み込めません: ' + e.message, true); }).listReviewLearned();
 }
 function renderReviewLearned(){
   var wrap = $('rvLearnedWrap');
   if(!wrap || !RVL) return;
-  var cols = [];
-  (RVL.catalog || []).forEach(function(u){
-    (u.modes || []).forEach(function(m){
-      cols.push({ key: u.unitId + ':' + m.id, unit: u.title, name: m.name });
-    });
-  });
-  if(!cols.length){
-    wrap.innerHTML = '<div class="stat">同学年の単元が見つかりませんでした。</div>';
+  var cl = RVL.classes[rvlCi];
+  $('rvLearnedSave').disabled = !cl;
+  if(!cl || !RVL.catalog.length){
+    wrap.innerHTML = '<div class="stat">' + (cl ? '同学年の単元が見つかりませんでした。' : '名簿に、この学年の学級がありません。') + '</div>';
     return;
   }
-  var html = '<table><thead><tr><th>クラス</th>' +
-    cols.map(function(c){
-      return '<th class="rvl-th">' + esc(c.unit) + '<br><span class="rvl-mode">' + esc(c.name) + '</span></th>';
-    }).join('') + '</tr></thead><tbody>';
-  (RVL.classes || []).forEach(function(cl, ci){
-    html += '<tr><td class="rvl-cls">' + esc(cl.cls) + '</td>' +
-      cols.map(function(c){
-        var on = !!(cl.learned && cl.learned[c.key]);
-        return '<td class="rvl-cell"><input type="checkbox" data-rv-ci="' + ci + '" data-rv-k="' + esc(c.key) + '"' + (on ? ' checked' : '') + '></td>';
-      }).join('') + '</tr>';
-  });
-  html += '</tbody></table>';
-  wrap.innerHTML = html;
+  wrap.innerHTML = '<div class="rvl-cls" role="group" aria-label="学級">' + RVL.classes.map(function(c, i){
+    return '<button type="button" data-rvc="' + i + '" aria-pressed="' + (i === rvlCi) + '">' + esc(c.grade + '年' + c.room + '組') + '</button>';
+  }).join('') + '</div>' + RVL.catalog.map(function(u, ui){
+    return '<div class="rvl-u" data-rvu="' + ui + '"><label class="rvl-all"><input type="checkbox" data-rva="1">' + esc(u.title) + '</label><div class="rvl-ms">' +
+      u.modes.map(function(m){
+        var k = u.unitId + ':' + m.id;
+        return '<label><input type="checkbox" data-rvk="' + esc(k) + '"' + (cl.learned[k] ? ' checked' : '') + '>' + esc(m.name) + '</label>';
+      }).join('') + '</div></div>';
+  }).join('');
+  wrap.querySelectorAll('.rvl-u').forEach(rvlSyncAll_);
 }
+/* 単元のチェック：全部選んであれば ✓、一部なら － */
+function rvlSyncAll_(row){
+  var ms = row.querySelectorAll('input[data-rvk]'), n = 0, all = row.querySelector('input[data-rva]');
+  ms.forEach(function(x){ if(x.checked) n++; });
+  all.checked = n > 0 && n === ms.length;
+  all.indeterminate = n > 0 && n < ms.length;
+}
+$('rvLearnedWrap').addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('button[data-rvc]');
+  if(!b) return;
+  rvlCi = Number(b.dataset.rvc);   // 選んだ内容は RVL に残るので、学級を移っても消えない
+  renderReviewLearned();
+});
+$('rvLearnedWrap').addEventListener('change', function(e){
+  var row = e.target.closest('.rvl-u'), cl = RVL && RVL.classes[rvlCi];
+  if(!row || !cl) return;
+  if(e.target.dataset.rva) row.querySelectorAll('input[data-rvk]').forEach(function(x){ x.checked = e.target.checked; });
+  row.querySelectorAll('input[data-rvk]').forEach(function(x){ if(x.checked) cl.learned[x.dataset.rvk] = true; else delete cl.learned[x.dataset.rvk]; });
+  rvlSyncAll_(row);
+  rvlDirty[rvlCi] = true;
+  setStat('rvLearnedStat', 'まだ保存していません', false);
+});
 $('rvLearnedSave').onclick = function(){
   if(!RVL) return;
-  var btn = this;
-  var next = (RVL.classes || []).map(function(cl){ return { cls: cl.cls, learned: {} }; });
-  $('rvLearnedWrap').querySelectorAll('input[data-rv-ci]').forEach(function(cb){
-    if(cb.checked){
-      var ci = Number(cb.getAttribute('data-rv-ci'));
-      next[ci].learned[cb.getAttribute('data-rv-k')] = true;
-    }
-  });
-  saveWith_(btn, 'rvLearnedStat', function(run){ run.saveReviewLearned(next); }, function(r){
-    RVL.classes.forEach(function(cl, i){ cl.learned = next[i].learned; });
-    return (r && r.msg) || '保存しました';
-  });
+  // 変えた学級だけ送る（ほかの担任が同じ時に保存した学級を、古い内容で上書きしない）
+  var ids = Object.keys(rvlDirty);
+  if(!ids.length){ setStat('rvLearnedStat', '変更はありません', false); return; }
+  var next = ids.map(function(i){ var c = RVL.classes[i]; return { cls: c.cls, learned: Object.assign({}, c.learned) }; });
+  rvlDirty = {};
+  saveWith_(this, 'rvLearnedStat', function(run){ run.saveReviewLearned(next); }, function(r){
+    // 既習を決めても、公開モードがオフの学級の児童は始められない。ここで気づけるようにする
+    var closed = next.filter(function(n){ return Object.keys(n.learned).length && CLS && CLS.classes.some(function(c){
+      return c.cls === n.cls && !Object.keys(c.modes).some(function(k){ return c.modes[k]; }); }); }).map(function(n){ return n.cls; });
+    var more = Object.keys(rvlDirty).length ? '（この後に変えた分は、まだ保存していません）' : '';
+    return ((r && r.msg) || '保存しました') + more + (closed.length ? '。' + closed.join('・') + ' は公開モードがオフです。上の表でオンにすると児童が始められます' : '');
+  }, { fail: function(){ ids.forEach(function(i){ rvlDirty[i] = true; }); } });
 };
 
 /* 一括は押した行のクラスだけに効く。「すべてオン」が全クラスに効くと、
