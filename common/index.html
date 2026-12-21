@@ -951,6 +951,7 @@ function rvLsSet_(k, v){ try { localStorage.setItem(k + APP_ID, v); } catch (e) 
 function renderReviewStats_(){
   var el = $('rvShelf'), start = $('start');
   if(!el) return;
+  rvShelfKeys_ = null;
   if(!IS_REVIEW){ el.hidden = true; el.innerHTML = ''; start.classList.remove('shelfmode', 'shelf-off'); return; }
   el.hidden = false;
   start.classList.add('shelfmode');
@@ -1036,7 +1037,7 @@ function renderReviewStats_(){
   menu.querySelectorAll('button').forEach(function(b){
     b.addEventListener('click', function(e){ e.stopPropagation(); var k = b.getAttribute('data-k'); rvLsSet_('rvSort:', k); sortBy(k); showMenu(false); sbtn.focus(); });
   });
-  el.addEventListener('click', function(){ if(!menu.hidden) showMenu(false); });
+  el.onclick = function(){ if(!menu.hidden) showMenu(false); };   // 描き直しても重ねて付かない
 
   var ov = $('shOpen'), back = null;
   function closeBook(){ ov.hidden = true; ov.innerHTML = ''; if(back) back.focus(); }
@@ -1064,12 +1065,20 @@ function renderReviewStats_(){
     cb.focus();
   }
   ov.addEventListener('click', function(e){ if(e.target === ov) closeBook(); });
-  ov.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ e.stopPropagation(); closeBook(); } });
+  rvShelfKeys_ = function(e){   // 開いた本・ならびが出ている間は、数字キーで裏のモードが始まらないようにする
+    if(!ov.hidden){ if(e.key === 'Escape') closeBook(); else if(e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') return true; return false; }
+    if(!menu.hidden){ if(e.key === 'Escape'){ showMenu(false); sbtn.focus(); } else if(e.key === 'Tab' || e.key === 'Enter' || e.key === ' ') return true; return false; }
+    return true;
+  };
   sortBy(sortK);
   if(!rvShelfFitBound_){ rvShelfFitBound_ = true; window.addEventListener('resize', function(){ if(rvShelfFit_) rvShelfFit_(); }); }
   rvShelfFit_ = fit;
 }
-var rvShelfFitBound_ = false, rvShelfFit_ = null, rvShelfAnimT_ = 0;
+var rvShelfFitBound_ = false, rvShelfFit_ = null, rvShelfAnimT_ = 0, rvShelfKeys_ = null;
+window.addEventListener('keydown', function(e){
+  if(scr !== 'start' || !rvShelfKeys_ || rvShelfKeys_(e)) return;
+  e.stopPropagation(); e.preventDefault();
+}, true);
 
 var CFG = {limitSec:60, missLimit:3, guest:false, open:{}};
 var BEST = {}, MEDAL = {}, STARS = {}, PBEST = {};
