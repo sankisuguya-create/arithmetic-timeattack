@@ -540,12 +540,12 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 .sh-book .nm{display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:.88rem;color:#1f1a14;background:rgba(255,255,255,.8);padding:4px 2px;border-radius:3px;overflow:hidden}
 .sh-book .nm>span{display:block}
 .sh-book .bands{position:absolute;bottom:8px;left:15%;width:70%;height:3px;background:rgba(0,0,0,.18)}
-/* ◎の本：地の色はそのまま、上と下だけ金の装丁。下は下端がまっすぐで上端が王冠の形、上はその上下反転
-   形は SVG の型抜き（mask）で作る。round で、本の厚さが変わっても王冠が途中で切れない */
+/* ◎の本：地の色はそのまま、上と下だけ金の装丁。下は下端がまっすぐで上端が左右対称の山形、上はその上下反転
+   形は SVG の型抜き（mask）を本の幅いっぱいに伸ばす。左右対称なので、厚さが変わっても対称のまま */
 .sh-book.gold::before,.sh-book.gold::after{content:'';position:absolute;left:0;right:0;height:26px;
   background:linear-gradient(90deg,#A8771F,#F3D27A 30%,#FFF1B8 45%,#E2B445 65%,#A8771F);
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='18'%3E%3Cpath d='M0 18V10.5Q2 9 2.6 6.2L5.2 9.4Q6.6 6 8 3.2Q9.4 6 10.8 9.4L13.4 6.2Q14 9 16 10.5V18Z'/%3E%3Ccircle cx='8' cy='2.2' r='1.6'/%3E%3Ccircle cx='2.6' cy='5' r='1.2'/%3E%3Ccircle cx='13.4' cy='5' r='1.2'/%3E%3C/svg%3E") bottom/24px 26px round no-repeat;
-  -webkit-mask-repeat:round no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='18'%3E%3Cpath d='M0 18V10.5Q2 9 2.6 6.2L5.2 9.4Q6.6 6 8 3.2Q9.4 6 10.8 9.4L13.4 6.2Q14 9 16 10.5V18Z'/%3E%3Ccircle cx='8' cy='2.2' r='1.6'/%3E%3Ccircle cx='2.6' cy='5' r='1.2'/%3E%3Ccircle cx='13.4' cy='5' r='1.2'/%3E%3C/svg%3E") bottom/24px 26px round no-repeat;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 26' preserveAspectRatio='none'%3E%3Cpath d='M0 26V17H5Q8 17 9.5 10Q11 17 14 17H16Q19 17 20 4Q21 17 24 17H26Q29 17 30.5 10Q32 17 35 17H40V26Z'/%3E%3C/svg%3E") bottom/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 26' preserveAspectRatio='none'%3E%3Cpath d='M0 26V17H5Q8 17 9.5 10Q11 17 14 17H16Q19 17 20 4Q21 17 24 17H26Q29 17 30.5 10Q32 17 35 17H40V26Z'/%3E%3C/svg%3E") bottom/100% 100% no-repeat;
   filter:drop-shadow(0 0 .6px #6B4A0E)}
 .sh-book.gold::after{bottom:3px}
 .sh-book.gold::before{top:3px;transform:scaleY(-1)}
@@ -554,18 +554,30 @@ body.figoff #primeKeys button:active{background:#0B1A22;border-color:#5FE3FF;box
 .sh-leg .rv-sym{font-size:.8rem;background:#fff;border-radius:50%;margin-right:2px}
 .sh-total{text-align:right;font-size:.72rem;color:#FFF8E6;font-weight:700;line-height:1.9}
 .sh-note{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:1rem;background:#6E4C2C;border-radius:4px;color:#FFF8E6;font-weight:700;line-height:2}
-#shOpen{position:absolute;top:.6rem;bottom:.6rem;left:.9rem;right:calc(.9rem + 22px);z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(60,40,20,.35);border-radius:10px}
+#shOpen{position:absolute;top:.3rem;bottom:.3rem;left:.9rem;right:calc(.9rem + 22px);z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(60,40,20,.35);border-radius:10px}
 #shOpen[hidden]{display:none}
-.ob{position:relative;width:96%;height:86%;display:grid;grid-template-columns:1fr 1fr;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.ob{position:relative;width:97%;height:94%;display:grid;grid-template-columns:1fr 1fr;border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
 .ob::before{content:'';position:absolute;inset:-7px;border-radius:9px;z-index:-1;background:var(--cv)}
 .ob .pg{background:#FFFDF6;padding:14px 16px;overflow:auto;font-size:.86rem;color:#2a2118}
 .ob .pl{border-radius:4px 0 0 4px;box-shadow:inset -14px 0 18px -12px rgba(0,0,0,.25)}
 .ob .pr{border-radius:0 4px 4px 0;box-shadow:inset 14px 0 18px -12px rgba(0,0,0,.25)}
-.ob h3{margin:0 0 6px;font-size:1.25rem;line-height:1.3}
-.ob .big{font-size:2.6rem;line-height:1.1;margin:8px 0 2px}
-.ob .sub{color:#6b5a44;font-size:.8rem}
+.ob h3{margin:.2rem 0 .4rem;font-size:1.3rem;line-height:1.9}
+.ob h4{margin:0 0 .3rem;font-size:1rem;line-height:1.9}
+.ob-st{display:flex;align-items:center;gap:.6rem}
+.ob-lbl{font-size:1.05rem;font-weight:800;line-height:2}
+.ob-kv{display:grid;grid-template-columns:auto 1fr;gap:.1rem .8rem;align-items:baseline;margin:.6rem 0;line-height:2}
+.ob-kv dt{color:#6b5a44;font-size:.82rem}.ob-kv dd{margin:0;font-size:1.05rem;font-weight:800;text-align:right}
+.ob .r1{padding:.35rem 0 .45rem;border-bottom:1px dashed #e7dcc4}
+.r1-h{display:flex;justify-content:space-between;align-items:center;gap:.5rem;line-height:2}
+.r1-n{font-size:1.05rem;font-weight:800}
+.r1-s{display:inline-flex;align-items:center;gap:.3rem;font-size:1.1rem;font-weight:800;white-space:nowrap}
+.r1-s .rv-sym{font-size:1.3rem}
+.r1-bar{margin:.15rem 0 .45rem;height:8px;border-radius:4px;background:#EFE6D2;overflow:hidden}
+.r1-bar i{display:block;height:100%;opacity:.6}.r1-bar i.good{background:#166534}.r1-bar i.learning{background:#92400e}.r1-bar i.weak{background:#b91c1c}.r1-bar i.upcoming{background:#64748b}
+.r1-c{white-space:nowrap;font-size:.8rem;color:#6b5a44;line-height:2.1}
+.ob .big{font-size:2.6rem;line-height:1.1}
+.ob .sub{color:#6b5a44;font-size:.8rem;line-height:2.2}
 .ob .pct{font-size:1.6rem;font-weight:800;line-height:1.3}
-.ob .r1{display:flex;justify-content:space-between;align-items:center;gap:.4rem;border-bottom:1px dashed #e7dcc4;padding:4px 0}
 .ob-close{position:absolute;right:-6px;top:-18px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:1.2rem;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#start.sh-anim,#start.sh-anim #rvShelf{transition:none}}
 /* 単元は横6の格子。押すと型ごとの結果を格子の下に出す */
@@ -804,7 +816,7 @@ var IS_REVIEW = false, RV_READY = true, RV_STATS = null, RV_LEARNED_N = 0, rvSes
 /* 児童画面の語は漢字にふりがなを付ける。[漢字, よみ] の並びは長い語から当てる。
    単元名・型の名前は Unit.gs にふりがなが無いので、ここの辞書で付ける（辞書に無い漢字はそのまま出る） */
 var RV_RUBY = [
-  ['正答率','せいとうりつ'],['最近','さいきん'],['本','ほん'],['厚','あつ'],['順','じゅん'],['低','ひく'],['型','かた'],
+  ['正解率','せいかいりつ'],['正解数','せいかいすう'],['正解','せいかい'],['単元順','たんげんじゅん'],['少','すく'],['高','たか'],['多','おお'],['決','き'],['以','い'],['最近','さいきん'],['本','ほん'],['厚','あつ'],['順','じゅん'],['低','ひく'],['型','かた'],
   ['単位分数','たんいぶんすう'],['練習中','れんしゅうちゅう'],['数直線','すうちょくせん'],['関係図','かんけいず'],['同分母','どうぶんぼ'],['九九表','くくひょう'],
   ['何倍','なんばい'],['何十','なんじゅう'],['何百','なんびゃく'],['一兆','いっちょう'],['一万','いちまん'],['一億','いちおく'],
   ['十分','じゅうぶん'],['百分','ひゃくぶん'],['分数','ぶんすう'],['小数','しょうすう'],['大小','だいしょう'],['中心','ちゅうしん'],
@@ -915,19 +927,19 @@ function rvBgDraw_(){
 var RV_SHELF_PER_ROW = 9;
 var RV_SPINE_COLORS = ['#E7A08C','#9DBCE3','#B5D49A','#D2B4E6','#F0D27C','#93D2C6','#EAA9C3','#CDBE9E','#A9C7DD'];
 var RV_SORTS = [
-  { k: 'unit', label: '単元の 順' },
-  { k: 'thick', label: '厚い 順' },
-  { k: 'acc', label: '正答率の 低い 順' }
+  { k: 'unit', label: '単元順' },
+  { k: 'acc', label: '正解率の 高い 順' },
+  { k: 'ok', label: '正解数の 多い 順' }
 ];
 function rvSortOrder_(units, k){
   var ord = units.map(function(_, i){ return i; });
-  if(k === 'thick') ord.sort(function(a, b){ return (units[b].all || 0) - (units[a].all || 0) || a - b; });
-  if(k === 'acc') ord.sort(function(a, b){   // 練習したい本が左に来る。まだ記録の無い本は右の端
+  if(k === 'ok') ord.sort(function(a, b){ return (units[b].allOk || 0) - (units[a].allOk || 0) || a - b; });   // 全期間の正解数
+  if(k === 'acc') ord.sort(function(a, b){   // 最近の正解率。まだ記録の無い本は右の端
     var x = units[a].acc, y = units[b].acc;
     if(x == null && y == null) return a - b;
     if(x == null) return 1;
     if(y == null) return -1;
-    return x - y || a - b;
+    return y - x || a - b;
   });
   return ord;
 }
@@ -1025,13 +1037,20 @@ function renderReviewStats_(){
   function openBook(i, from){
     var u = units[i], stt = RV_STATUS_SYM[u.status] ? u.status : 'upcoming';
     back = from;
+    var full = rvTitle_(u.fullTitle || u.title);
     ov.innerHTML = '<div class="ob" style="--cv:' + RV_SPINE_COLORS[i % RV_SPINE_COLORS.length] + '"><button type="button" class="ob-close" aria-label="とじる">✕</button>' +
-      '<div class="pg pl"><h3>' + esc(rvTitle_(u.title)) + '</h3><div class="sub">' + rvRuby_('これまで ') + (u.all || 0) + ' ' + rvRuby_('問') + '</div>' +
-      '<div class="big rv-sym ' + stt + '">' + RV_STATUS_SYM[stt] + '</div><div>' + rvRuby_(RV_STATUS_LBL[stt]) + '</div>' +
-      '<div class="sub" style="margin-top:10px">' + rvRuby_('最近の 正答率') + '</div><div class="pct">' + (u.acc == null ? '－' : u.acc + '%') + '</div></div>' +
-      '<div class="pg pr"><div class="sub">' + rvRuby_('型ごとの 結果') + '</div>' + ((u.types || []).map(function(t){
+      '<div class="pg pl"><h3>' + rvRuby_(full) + '</h3>' +
+      '<div class="ob-st"><span class="big rv-sym ' + stt + '">' + RV_STATUS_SYM[stt] + '</span><span class="ob-lbl">' + rvRuby_(RV_STATUS_LBL[stt]) + '</span></div>' +
+      '<dl class="ob-kv"><dt>' + rvRuby_('最近の 正解率') + '</dt><dd class="pct">' + (u.acc == null ? '－' : u.acc + '%') + '</dd>' +
+      '<dt>' + rvRuby_('といた 問題') + '</dt><dd>' + (u.all || 0) + ' ' + rvRuby_('問') + '</dd>' +
+      '<dt>' + rvRuby_('そのうち 正解') + '</dt><dd>' + (u.allOk || 0) + ' ' + rvRuby_('問') + '</dd></dl>' +
+      '<p class="sub">' + rvRuby_('◎○△は 最近 といた 問題（これまでの 4分の1、少なくとも 20問）で 決まるよ。') + '</p></div>' +
+      '<div class="pg pr"><h4>' + rvRuby_('モードごとの 結果') + '</h4>' + ((u.types || []).map(function(t){
         var ts = RV_STATUS_SYM[t.status] ? t.status : 'upcoming';
-        return '<div class="r1"><span>' + rvRuby_(t.label) + '</span><span><span class="rv-sym ' + ts + '" role="img" aria-label="' + RV_STATUS_LBL[ts] + '">' + RV_STATUS_SYM[ts] + '</span> ' + (t.acc == null ? '' : t.acc + '%') + '</span></div>';
+        return '<div class="r1"><div class="r1-h"><span class="r1-n">' + rvRuby_(t.label) + '</span>' +
+          '<span class="r1-s"><span class="rv-sym ' + ts + '" role="img" aria-label="' + RV_STATUS_LBL[ts] + '">' + RV_STATUS_SYM[ts] + '</span>' + (t.acc == null ? '' : t.acc + '%') + '</span></div>' +
+          '<div class="r1-bar" aria-hidden="true"><i class="' + ts + '" style="width:' + (t.acc || 0) + '%"></i></div>' +
+          '<div class="r1-c">' + (t.all ? t.all + rvRuby_('問中 ') + (t.allOk || 0) + rvRuby_('問 正解') : rvRuby_('まだ といて いないよ')) + '</div></div>';
       }).join('') || rvRuby_('まだ 記録が ないよ')) + '</div></div>';
     ov.hidden = false;
     var cb = ov.querySelector('.ob-close');

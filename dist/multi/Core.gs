@@ -4783,17 +4783,19 @@ function reviewFactsFor_(c, mail, learned) {
     if (!u) return;
     var isLearned = !!learnedUnits[uid];
     var types = u.types || {};
-    var uN = 0, uOk = 0, uAll = 0, typeList = [];
+    var uN = 0, uOk = 0, uAll = 0, uAllOk = 0, typeList = [];
     Object.keys(types).forEach(function (t) {
       var sk = 'math/' + uid + '/' + t;
-      var a = agg[sk] || { n: 0, ok: 0, all: 0 };
-      uN += a.n; uOk += a.ok; uAll += a.all;
+      var a = agg[sk] || { n: 0, ok: 0, all: 0, allOk: 0 };
+      uN += a.n; uOk += a.ok; uAll += a.all; uAllOk += a.allOk;
       var st = statusOf_(a.all, a.n, a.ok);
       typeList.push({
         t: t,
         label: String(types[t] || t),
         n: a.n,
         ok: a.ok,
+        all: a.all,
+        allOk: a.allOk,
         acc: a.n > 0 ? Math.round((a.ok / a.n) * 100) : null,
         status: st
       });
@@ -4809,7 +4811,9 @@ function reviewFactsFor_(c, mail, learned) {
         learned: isLearned,
         n: uN,
         ok: uOk,
+        fullTitle: String(u.title || '').replace(/\s*タイムアタック[！!]?\s*$/, ''),   // 開いた本に出す正式な名前
         all: uAll,   // 全期間の問題数（本の厚さ）
+        allOk: uAllOk,   // 全期間の正解数（正解数の多い順）
         acc: uN > 0 ? Math.round((uOk / uN) * 100) : null,
         status: statusOf_(uAll, uN, uOk),
         types: typeList
@@ -4827,13 +4831,13 @@ function reviewFactsFor_(c, mail, learned) {
  */
 var RV_RECENT_SHARE_ = 0.25, RV_RECENT_MIN_ = 20;
 function reviewRecent_(rows) {
-  var all = 0;
-  rows.forEach(function (r) { all += r.n; });
+  var all = 0, allOk = 0;
+  rows.forEach(function (r) { all += r.n; allOk += r.ok; });
   var need = Math.max(Math.ceil(all * RV_RECENT_SHARE_), RV_RECENT_MIN_);
   var sorted = rows.slice().sort(function (a, b) { return a.w < b.w ? 1 : a.w > b.w ? -1 : 0; });
   var n = 0, ok = 0;
   for (var i = 0; i < sorted.length && n < need; i++) { n += sorted[i].n; ok += sorted[i].ok; }
-  return { n: n, ok: ok, all: all };
+  return { n: n, ok: ok, all: all, allOk: allOk };
 }
 
 /** セッション開始時（または練習1問生成時）の出題スナップショットを作る */
