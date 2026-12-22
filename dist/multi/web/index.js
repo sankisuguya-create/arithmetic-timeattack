@@ -212,7 +212,8 @@ function renderReviewStats_(){
   start.classList.add('shelfmode');
   var st = RV_STATS, units = (st && st.units) || [], total = (st && st.totalAnswers) || 0;
   var note = !RV_READY ? 'この ページでは 問題が 出せません。先生に 伝えてね。'
-    : !RV_LEARNED_N ? '先生が まだ 習った 単元を 決めて いません。'
+    : CFG.guest ? '先生のためし用です。児童の本だなは、学習BASEで児童の代わりに開くと見られます。'
+    : !RV_LEARNED_N && !units.length ? '先生が まだ 習った 単元を 決めて いません。'
     : !units.length ? 'まだ 記録が 少ないよ。問題に ちょうせん しよう！' : '';
   var sortK = rvLsGet_('rvSort:', 'unit');
   if(!RV_SORTS.some(function(s){ return s.k === sortK; })) sortK = 'unit';
@@ -221,10 +222,10 @@ function renderReviewStats_(){
       '<div class="sh-menu" id="shMenu" role="menu" hidden>' + RV_SORTS.map(function(s){
         return '<button type="button" role="menuitemradio" data-k="' + s.k + '" aria-checked="' + (s.k === sortK) + '">' + rvRuby_(s.label) + '</button>';
       }).join('') + '</div>') + '</div>';
-  html += note ? '<div class="sh-note">' + rvRuby_(note) + '</div>' : '<div class="sh-rows"></div>';
+  html += note ? '<div class="sh-note"><div>' + (CFG.guest && RV_READY ? esc(note) : rvRuby_(note)) + '</div></div>' : '<div class="sh-rows"></div>';
   html += '<div class="sh-leg">' + RV_STATUS_ORDER.map(function(k){
     return '<span><span class="rv-sym ' + k + '" aria-hidden="true">' + RV_STATUS_SYM[k] + '</span>' + rvRuby_(RV_STATUS_LBL[k]) + '</span>';
-  }).join('') + '</div><div class="sh-total">' + rvRuby_('これまで ') + total + ' ' + rvRuby_('問') + '</div></div>';
+  }).join('') + '</div><div class="sh-total">' + (!note && !RV_LEARNED_N ? rvRuby_('先生が まだ 習った 単元を 決めて いません。') + ' ' : '') + rvRuby_('これまで ') + total + ' ' + rvRuby_('問') + '</div></div>';
   html += '<div id="shOpen" role="dialog" aria-modal="true" aria-label="単元の けっか" hidden></div>';
   var isOff = rvLsGet_('rvShelf:', '1') === '0';
   html += '<button type="button" class="sh-tog" aria-expanded="' + !isOff + '" aria-label="本だな"><span class="ar" aria-hidden="true">' + (isOff ? '▶' : '◀') + '</span><span>ほ</span><span>ん</span><span>だ</span><span>な</span></button>';   // 細いつまみには ふりがなが入らないので ひらがなを1字ずつ
@@ -3817,6 +3818,7 @@ function finish(){
   pendSave(sent);
   google.script.run.withSuccessHandler(function(r){
     if(r.ok){
+      if(r.reviewStats){ RV_STATS = r.reviewStats; renderReviewStats_(); }
       pendClear(sent.token); PEND_TRY = 0;
       pendFlush();                   // 前に送れなかった回が残っていれば、通ったこの機に送る
       BEST[r.mode]=r.best; MEDAL[r.mode]=r.medal;

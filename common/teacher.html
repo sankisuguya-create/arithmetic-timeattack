@@ -590,6 +590,10 @@ details.cadv .pick{min-width:4.5rem}
       <button id="rvLearnedSave" class="bkey go" type="button">既習設定を保存</button>
       <span class="stat" id="rvLearnedStat"></span>
     </div>
+    <div class="bar">
+      <button id="rvRefresh" class="bkey" type="button">児童の記録を今すぐ本だなに反映</button>
+      <span class="stat" id="rvRefreshStat">ふだんは自動で反映されます</span>
+    </div>
   </div>
 
   </div><!-- /pageMode -->
@@ -1458,6 +1462,9 @@ $('rvLearnedWrap').addEventListener('change', function(e){
   rvlDirty[rvlCi] = true;
   setStat('rvLearnedStat', 'まだ保存していません', false);
 });
+$('rvRefresh').onclick = function(){
+  saveWith_(this, 'rvRefreshStat', function(run){ run.refreshReviewFacts(); }, function(r){ return { msg: r.msg, bad: !r.ok }; }, { busy: '集計中…（数分かかることがあります）' });
+};
 $('rvLearnedSave').onclick = function(){
   if(!RVL) return;
   // 変えた学級だけ送る（ほかの担任が同じ時に保存した学級を、古い内容で上書きしない）
