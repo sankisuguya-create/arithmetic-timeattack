@@ -59,7 +59,7 @@ console.log('ok 代わりに取り組む');
     row('2026-10-01T10:00:00+09:00', 'a@kyoiku.edu.nishi.or.jp', 'x7:3:4500:3:3600:4400000:20.7:142.9,x8:2:3000:2:2400:2900000:13.8:95.3', 'x7:7x6,x9:9x3'),
     row('2026-10-02T10:00:00+09:00', 'nobody@kyoiku.edu.nishi.or.jp', 'x7:1:1:1:1:1:0:0', ''),
     row('2026-11-20T10:00:00+09:00', 'a@kyoiku.edu.nishi.or.jp', 'x7:1:1:1:1:1:0:0', '')];
-  const sheet = { getLastRow: () => rows.length, getRange: (r, c, nr, nc) => ({ getValues: () => rows.slice(r - 1, r - 1 + nr).map(x => x.slice(c - 1, c - 1 + nc)) }) };
+  const sheet = { getLastRow: () => rows.length, getLastColumn: () => head.length, getRange: (r, c, nr, nc) => ({ getValues: () => rows.slice(r - 1, r - 1 + nr).map(x => x.slice(c - 1, c - 1 + nc)) }) };
   ctx.ss_ = () => ({ getSheetByName: n => (n === 'log' ? sheet : null) });
   ctx.Base = { hubId: () => 'HUB', roster: () => [{ lid: 'La', mail: 'a@kyoiku.edu.nishi.or.jp' }, { lid: 'Lt', mail: '' }] };
   const out = ctx.lbLegacySessions_('kuku', '2026-11-10T00:00:00+09:00');
