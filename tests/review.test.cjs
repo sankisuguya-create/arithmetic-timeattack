@@ -43,6 +43,11 @@ const lenShare = all.reviewQueueFromCtx_(9, 2, 200, wk).filter(x => x.meta.srcUn
 assert.ok(lenShare > 150, 'にがてランダムは苦手の単元が中心: ' + lenShare);
 console.log('ok にがてランダム');
 
+// 先生の画面に、直しようのない「注意」を出さない
+all.useUnit_('review3');
+assert.deepEqual(Array.from(all.validateUnit_()), [], '3年生TAの Unit.gs の確認に指摘が無い');
+console.log('ok 先生の画面の注意は0件');
+
 // 格子に出す単元名は4文字まで。復習に入る単元は shortTitle を宣言する
 for (const n of unitNames()) {
   const u = all.UNIT_DEFS[n];
