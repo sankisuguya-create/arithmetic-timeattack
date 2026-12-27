@@ -1,9 +1,9 @@
 'use strict';
 // 学習BASE（learning-base の読み込み係）の中で動く時の検査。
-// 読み込み係は dist/multi の Core.gs ＋ AllUnits.gs を関数の中に包んで実行する（tools/bundle と同じ包み方をここで再現する）。
+// 読み込み係は gas/ の Core.gs ＋ AllUnits.gs を関数の中に包んで実行する（tools/bundle と同じ包み方をここで再現する）。
 const assert = require('node:assert/strict');
 const vm = require('vm'), fs = require('fs'), path = require('path');
-const d = f => fs.readFileSync(path.join(__dirname, '..', 'dist', 'multi', f), 'utf8');
+const d = f => fs.readFileSync(path.join(__dirname, '..', 'gas', f), 'utf8');
 
 function platform() {
   const props = { 'u:kuku:ready_schema': '7' }, made = [], ctx = {

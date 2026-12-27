@@ -1,5 +1,5 @@
 'use strict';
-// 過年度タブ（Core.gs の pastStats_）と、ハブの個人情報の消去（apps/hub/Archive.gs の ar*_）。
+// 過年度タブ（Core.gs の pastStats_）と、ハブの個人情報の消去（apps/hub/gas/Archive.gs の ar*_）。
 // - 年度ごとの型の誤答率・時間、問題ごとの誤答・遅かった回数・推定出題数
 // - 番号は全単元共通で、学年→組→番号の順。前回の続きは同じ番号
 // - その年度の行だけを書き換え、ほかの年度・今の児童の summary は残す
@@ -9,9 +9,9 @@ const { read, loadUnit } = require('./lib/kit.cjs');
 
 const core = loadUnit('kuku');
 const ar = vm.createContext({});
-vm.runInContext(read('apps/hub/Archive.gs'), ar);
+vm.runInContext(read('apps/hub/gas/Archive.gs'), ar);
 const an = vm.createContext({});
-vm.runInContext(read('apps/hub/Analysis.gs'), an);
+vm.runInContext(read('apps/hub/gas/Analysis.gs'), an);
 
 // 年度：4月始まり。テストではタイムゾーンに依らないよう UTC で見る
 const fyOf = ts => { const d = new Date(ts); return d.getUTCMonth() >= 3 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };
@@ -135,7 +135,7 @@ const T = (y, m, d) => new Date(Date.UTC(y, m - 1, d, 3));
   assert.equal(ar.arRosterFyAt_(2026, 4), 2025);
   assert.equal(ar.arConfirmWord_(2025), '2025年度を消去');
   // 画面は確認の語を自分で組み立てない（正本は arConfirmWord_）
-  const h = read('apps/hub/teacher.html');
+  const h = read('apps/hub/gas/teacher.html');
   assert.ok(!h.includes("fy + '年度を消去'") && h.includes('var want = y.confirm;'));
 }
 
@@ -171,10 +171,10 @@ const T = (y, m, d) => new Date(Date.UTC(y, m - 1, d, 3));
 
 /* ---------- 画面と Core の取り決め ---------- */
 {
-  const t = read('common/teacher.html'), h = read('apps/hub/teacher.html');
+  const t = read('common/teacher.html'), h = read('apps/hub/gas/teacher.html');
   assert.ok(t.includes('.getPastYears('), '単元の教師画面が過年度を読む');
   assert.ok(h.includes('.arStatus()') && h.includes('.arAnonymize('), 'ハブの教師画面が消去を呼ぶ');
   // 児童の経路（index.html / links.html）に過年度を載せない
-  assert.ok(!read('common/index.html').includes('getPastYears') && !read('apps/hub/links.html').includes('arStatus'));
+  assert.ok(!read('common/index.html').includes('getPastYears') && !read('apps/hub/gas/links.html').includes('arStatus'));
 }
 console.log('past years & archive ok.');

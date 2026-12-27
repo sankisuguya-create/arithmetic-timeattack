@@ -1,5 +1,5 @@
 'use strict';
-// ハブの教師向け画面（apps/hub/teacher.html・analysis.html）の作り。
+// ハブの教師向け画面（apps/hub/gas/teacher.html・analysis.html）の作り。
 // - 見出しは1段（題名｜タブ｜…｜行き先）で、タブは単元の教師画面と同じ型
 // - ボタンの役割（選ぶ／実行する／小さく変える／映し方を変える）は単元の教師画面と同じクラス
 // - 固定の書式は style 属性に書かない（残すのは JS が出し入れする display と、値で決まる色だけ）
@@ -11,7 +11,7 @@ const fixedStyles = src => (src.match(/style="[^"]*"/g) || []).filter(x => x !==
 
 /* ---- ハブ設定 ---- */
 {
-  const t = read('apps/hub/teacher.html');
+  const t = read('apps/hub/gas/teacher.html');
   ROLE_CSS.forEach(k => assert.ok(t.includes(k), 'teacher: ' + k));
   const top = t.slice(t.indexOf('<div class="topbar">'), t.indexOf('<!-- ============ 単元リンク'));
   ['<h1>ハブ設定</h1>', 'id="maintabs"', 'class="tab on" data-p="links"', 'id="where"', 'id="golinks"'].forEach(k => assert.ok(top.includes(k), k));
@@ -27,7 +27,7 @@ const fixedStyles = src => (src.match(/style="[^"]*"/g) || []).filter(x => x !==
 
 /* ---- 単元横断分析 ---- */
 {
-  const a = read('apps/hub/analysis.html');
+  const a = read('apps/hub/gas/analysis.html');
   ROLE_CSS.forEach(k => assert.ok(a.includes(k), 'analysis: ' + k));
   const top = a.slice(a.indexOf('<div class="topbar">'), a.indexOf('<!-- ============ 児童別'));
   ['<h1>単元横断分析</h1>', 'id="tabs"', 'class="tab on" data-p="kids"', 'id="cls"', 'id="srcs"', 'class="guide"', 'id="ingest"'].forEach(k => assert.ok(top.includes(k), k));
@@ -39,7 +39,7 @@ const fixedStyles = src => (src.match(/style="[^"]*"/g) || []).filter(x => x !==
 }
 
 /* ---- 狭い画面：見出しは折り返し、列は画面より広がらない ---- */
-['apps/hub/teacher.html', 'apps/hub/analysis.html'].forEach(p => {
+['apps/hub/gas/teacher.html', 'apps/hub/gas/analysis.html'].forEach(p => {
   const s = read(p);
   assert.ok(s.includes('.topbar{flex-wrap:wrap;'), p);
   assert.ok(s.includes('.split > .box{min-height:0;min-width:0;'), p);
@@ -62,7 +62,7 @@ const fixedStyles = src => (src.match(/style="[^"]*"/g) || []).filter(x => x !==
     "    return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c];\n" +
     "  });\n" +
     "}";
-  ['common/index.html', 'common/teacher.html', 'apps/hub/teacher.html', 'apps/hub/analysis.html', 'apps/hub/links.html']
+  ['common/index.html', 'common/teacher.html', 'apps/hub/gas/teacher.html', 'apps/hub/gas/analysis.html', 'apps/hub/gas/links.html']
     .forEach(p => assert.ok(read(p).includes(ESC), p + ' の esc が共通実装と違う'));
 }
 
@@ -71,13 +71,13 @@ console.log('hub_ui.test.cjs: all assertions passed.');
 /* ---- ハブ：クラスごとの表示（cls_hide_<id>） ---- */
 {
   const vm = require('vm');
-  const code = read('apps/hub/Code.gs');
+  const code = read('apps/hub/gas/Code.gs');
   const cfg = { 'cls_hide_a': ',3-1,4-2,' };
   const c = { config_: () => cfg }; vm.createContext(c); vm.runInContext(code, c);
   assert.equal(c.classKey_(3, '1'), '3-1');
   assert.ok(c.clsHidden_(cfg, 'a', '3-1') && c.clsHidden_(cfg, 'a', '4-2') && !c.clsHidden_(cfg, 'a', '3-2') && !c.clsHidden_(cfg, 'b', '3-1'));
   assert.ok(code.includes("&& !clsHidden_(cfg, l.id, ck)"), 'boot は学年タブの後にクラスで絞る');
   assert.ok(code.includes("o[key] = cur.length ? ',' + cur.join(',') + ',' : '';"), '「3-1」が日付に化けないよう前後をカンマで囲む');
-  const t = read('apps/hub/teacher.html');
+  const t = read('apps/hub/gas/teacher.html');
   assert.ok(t.includes('data-p="clsview"') && t.includes('id="cvTable"') && t.includes('.setClassShow(l.id, ck, show)'));
 }

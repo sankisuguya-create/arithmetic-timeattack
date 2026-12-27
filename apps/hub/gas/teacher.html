@@ -416,7 +416,7 @@ function arLoad(){
     .withFailureHandler(function(e){
       // Archive.gs を貼り忘れると関数が無いと返る。何をすればよいかを出す
       $('arStat').textContent = /arStatus/.test(e.message)
-        ? 'ハブに Archive.gs がありません。Apps Script に「Archive」を追加して apps/hub/Archive.gs を貼り、デプロイを更新してください。'
+        ? 'ハブに Archive.gs がありません。Apps Script に「Archive」を追加して apps/hub/gas/Archive.gs を貼り、デプロイを更新してください。'
         : '読み込めません: ' + e.message;
     })
     .arStatus();

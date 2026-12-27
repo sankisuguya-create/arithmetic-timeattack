@@ -18,7 +18,7 @@
 
 ## 手順（校務PC、約30分）
 
-貼るファイルは GitHub の `dist/multi/` にある6つ。**6つとも同じコミットから貼る。**
+貼るファイルは GitHub の `gas/` にある6つ。**6つとも同じコミットから貼る。**
 
 ### 1. まとめた GAS を作る
 
@@ -28,12 +28,12 @@
 
 | Apps Script 上の名前 | 種類 | 中身 |
 |---|---|---|
-| `Base` | スクリプト | `dist/multi/Base.gs` |
-| `Core` | スクリプト | `dist/multi/Core.gs` |
-| `AllUnits` | スクリプト | `dist/multi/AllUnits.gs` |
-| `index` | HTML | `dist/multi/index.html` |
-| `teacher` | HTML | `dist/multi/teacher.html` |
-| `coop_shared` | HTML | `dist/multi/coop_shared.html` |
+| `Base` | スクリプト | `gas/Base.gs` |
+| `Core` | スクリプト | `gas/Core.gs` |
+| `AllUnits` | スクリプト | `gas/AllUnits.gs` |
+| `index` | HTML | `gas/index.html` |
+| `teacher` | HTML | `gas/teacher.html` |
+| `coop_shared` | HTML | `gas/coop_shared.html` |
 
 ### 2. ハブを設定する
 
@@ -78,7 +78,7 @@
 ## 単元を足す時（まとめた後）
 
 1. `apps/grade<学年>/<id>/Unit.gs` を書く（`docs/ADD_UNIT.md`）
-2. `node tools/bundle/build.cjs` で `dist/multi/AllUnits.gs` を作り直す
+2. `node tools/bundle/build.cjs` で `gas/AllUnits.gs` を作り直す
 3. まとめた GAS の `AllUnits` を貼り直し、「デプロイを管理 → 新しいバージョン」で更新
 4. ハブの links に行を足す（url は `…/exec?unit=<id>`）
 

@@ -1,4 +1,4 @@
-// 写し：正本は learning-base リポジトリの gas/Base.gs（版 699a805）。直す時は正本を直してから写す。
+// 写し：正本は learning-base リポジトリの src/server/Base.gs（版 699a805）。直す時は正本を直してから写す。
 /**
  * Base.gs — 学習アプリの共通部品（learning-base）
  *

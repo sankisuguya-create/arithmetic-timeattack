@@ -1133,7 +1133,7 @@ console.log('coop.test.cjs: all assertions passed.');
   // ハブの「協力プレイ↗」（?page=teacher&tab=coop）から開いた時は協力プレイのタブ。サーバーは既知のタブ名だけを渡す
   assert.ok(tui.includes('if(START_TAB && PAGES[START_TAB]) showPage(START_TAB);'));
   assert.ok(read('common/Core.gs').includes("t.startTab = ['mode', 'coop', 'term', 'set', 'ana', 'past'].indexOf(e.parameter.tab) >= 0 ? e.parameter.tab : '';"));
-  assert.ok(read('apps/hub/teacher.html').includes("+'&tab=coop')+'"));
+  assert.ok(read('apps/hub/gas/teacher.html').includes("+'&tab=coop')+'"));
 }
 
 /* ---- 正答回数の図（素因数分解のメニュー。UNIT.menuFigure） ---- */
