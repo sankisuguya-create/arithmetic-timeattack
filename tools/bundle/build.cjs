@@ -1,14 +1,13 @@
 'use strict';
-// 全単元をまとめた GAS に貼るファイル一式を dist/multi/ に作る。
+// 全単元をまとめた GAS に貼るファイル一式を gas/ に作る。
 //   node tools/bundle/build.cjs          作る
-//   node tools/bundle/build.cjs --check  作り直さずに、dist/multi/ が今のソースと一致するかだけ見る（tests/bundle.test.cjs が使う）
+//   node tools/bundle/build.cjs --check  作り直さずに、gas/ が今のソースと一致するかだけ見る（tests/bundle.test.cjs が使う）
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
-const OUT = path.join(ROOT, 'dist', 'multi');
 const { unitNames, unitDir } = require(path.join(ROOT, 'tests', 'lib', 'kit.cjs'));
 
 /**
- * 学習BASE の中で、児童の画面のプログラムを jsDelivr から読む形（dist/multi/web/index.js）。
+ * 学習BASE の中で、児童の画面のプログラムを jsDelivr から読む形（dist/web/index.js）。
  * GAS は小さな枠（Core.gs の webShell_）だけを返し、端末は2回目からブラウザに保存した分を使う（約39万字を毎回送らない）。
  * index.html の <style>・<body> の中身・<script> を1つの JS にする。中身は index.html と同じ（テンプレートの2か所だけ置き換える）
  */
@@ -39,24 +38,23 @@ function files() {
       return `// ===== ${rel} =====\n` + fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\s*$/, '\n');
     })).join('\n');
   const copy = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-  return {
-    'Base.gs': copy('common/Base.gs'),
-    'Core.gs': copy('common/Core.gs'),
-    'AllUnits.gs': all,
-    'index.html': copy('common/index.html'),
-    'teacher.html': copy('common/teacher.html'),
-    'coop_shared.html': copy('common/coop_shared.html'),
-    'web/index.js': webIndex(copy('common/index.html'), copy('common/coop_shared.html'))
+  return {   // gas/＝Apps Script に貼るものだけ。dist/＝貼らないもの（学習BASE の中で自動で読まれる）
+    'gas/Base.gs': copy('common/Base.gs'),
+    'gas/Core.gs': copy('common/Core.gs'),
+    'gas/AllUnits.gs': all,
+    'gas/index.html': copy('common/index.html'),
+    'gas/teacher.html': copy('common/teacher.html'),
+    'gas/coop_shared.html': copy('common/coop_shared.html'),
+    'dist/web/index.js': webIndex(copy('common/index.html'), copy('common/coop_shared.html'))
   };
 }
 
 const want = files();
 if (process.argv.includes('--check')) {
-  const bad = Object.keys(want).filter(f => !fs.existsSync(path.join(OUT, f)) || fs.readFileSync(path.join(OUT, f), 'utf8') !== want[f]);
-  if (bad.length) { console.error('dist/multi/ が古い: ' + bad.join(', ') + '（node tools/bundle/build.cjs で作り直す）'); process.exit(1); }
-  console.log('dist/multi/ は最新');
+  const bad = Object.keys(want).filter(f => !fs.existsSync(path.join(ROOT, f)) || fs.readFileSync(path.join(ROOT, f), 'utf8') !== want[f]);
+  if (bad.length) { console.error('gas/・dist/ が古い: ' + bad.join(', ') + '（node tools/bundle/build.cjs で作り直す）'); process.exit(1); }
+  console.log('gas/・dist/ は最新');
 } else {
-  fs.mkdirSync(OUT, { recursive: true });
-  for (const f in want) { fs.mkdirSync(path.dirname(path.join(OUT, f)), { recursive: true }); fs.writeFileSync(path.join(OUT, f), want[f]); }
-  console.log('dist/multi/ を作った: ' + Object.keys(want).join(', '));
+  for (const f in want) { fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true }); fs.writeFileSync(path.join(ROOT, f), want[f]); }
+  console.log('作った: ' + Object.keys(want).join(', '));
 }

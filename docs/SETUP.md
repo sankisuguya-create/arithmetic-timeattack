@@ -13,13 +13,13 @@
 
 | Apps Script 上の名前 | 中身 |
 |---|---|
-| `コード.gs`（既定） | `apps/hub/Code.gs` |
-| `links`（HTML） | `apps/hub/links.html` |
-| `teacher`（HTML） | `apps/hub/teacher.html` |
-| `Analysis`（.gs） | `apps/hub/Analysis.gs`（単元横断分析） |
-| `analysis`（HTML） | `apps/hub/analysis.html`（単元横断分析） |
-| `Archive`（.gs） | `apps/hub/Archive.gs`（過年度：名簿の年度保存・個人情報の消去） |
-| `regroup`（HTML） | `apps/hub/regroup.html`（資料：くり上がり/くり下がり解説。`?page=regroup` で開く） |
+| `コード.gs`（既定） | `apps/hub/gas/Code.gs` |
+| `links`（HTML） | `apps/hub/gas/links.html` |
+| `teacher`（HTML） | `apps/hub/gas/teacher.html` |
+| `Analysis`（.gs） | `apps/hub/gas/Analysis.gs`（単元横断分析） |
+| `analysis`（HTML） | `apps/hub/gas/analysis.html`（単元横断分析） |
+| `Archive`（.gs） | `apps/hub/gas/Archive.gs`（過年度：名簿の年度保存・個人情報の消去） |
+| `regroup`（HTML） | `apps/hub/gas/regroup.html`（資料：くり上がり/くり下がり解説。`?page=regroup` で開く） |
 
 HTML は `ファイル > + > HTML` で追加。**拡張子は入力しない**（`links` とだけ）。
 

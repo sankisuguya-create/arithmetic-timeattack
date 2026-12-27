@@ -64,7 +64,9 @@ apps/
     bai/Unit.gs      何倍でしょうの出題定義（詳細: apps/grade3/bai/README.md）
   grade5/
     volume/Unit.gs   体積の出題定義（詳細: apps/grade5/volume/README.md）
-  hub/           ハブ（Code.gs / links.html / teacher.html / Analysis.gs / analysis.html / Archive.gs）
+  hub/gas/       ハブに貼るファイル（Code.gs / links.html / teacher.html / Analysis.gs / analysis.html / Archive.gs）
+gas/             まとめた GAS に貼る6つ（生成物。中のファイルを全部貼る）
+dist/web/        貼らない。学習BASE の中で自動で読まれる画面のプログラム（生成物）
 docs/
   ARCHITECTURE.md  設計の考え方
   SETUP.md         設置手順

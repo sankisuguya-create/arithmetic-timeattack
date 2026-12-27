@@ -1071,7 +1071,7 @@ function setStat(id, text, bad){
 }
 
 /* 未保存の印はどの編集領域でも同じ型：枠を橙にし、保存ボタンの名前に「（未保存）」を足す。
-   ハブの教師画面（apps/hub/teacher.html）と同じ仕組み。base はボタンの元の名前 */
+   ハブの教師画面（apps/hub/gas/teacher.html）と同じ仕組み。base はボタンの元の名前 */
 function markDirty_(boxId, btnId, base, v){
   $(boxId).classList.toggle('dirty', v);
   $(btnId).textContent = v ? base + '（未保存）' : base;

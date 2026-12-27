@@ -2762,7 +2762,7 @@ UNIT_DEFS['review3'] = {
   /**
    * 出題の正本は Core.gs の reviewGenFromCtx_（isReview の単元はそちらを通る）。
    * これは契約検査と単体読込用の決まった1問で、児童には出ない。
-   * 単元ごとに配ったプロジェクトでは同学年の単元が無いので、3年生TAは出題しない（まとめた版 dist/multi でだけ動く）。
+   * 単元ごとに配ったプロジェクトでは同学年の単元が無いので、3年生TAは出題しない（まとめた版 gas/ でだけ動く）。
    */
   gen: function (rand, mode) {
     var a = 2 + Math.floor(rand() * 8);

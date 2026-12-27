@@ -1,5 +1,5 @@
 'use strict';
-// ハブの単元横断分析（apps/hub/Analysis.gs）。docs/ANALYSIS_REQUIREMENTS.md
+// ハブの単元横断分析（apps/hub/gas/Analysis.gs）。docs/ANALYSIS_REQUIREMENTS.md
 // - log の読み方が Core.gs と食い違わないこと（写しを置いているため）
 // - 下位の帯・持続・伸び・手立ての前後比較の計算
 // - 書き出しに個人名が入らないこと
@@ -10,7 +10,7 @@ const { read, loadUnit } = require('./lib/kit.cjs');
 
 const core = loadUnit('circle');   // 円と球：タグに ',' を含む古い行の継ぎ直しがある単元
 const an = vm.createContext({});
-vm.runInContext(read('apps/hub/Analysis.gs'), an);
+vm.runInContext(read('apps/hub/gas/Analysis.gs'), an);
 
 /* ---------- log の読み方が Core.gs と同じ ---------- */
 // log の列位置・幅の正本は Core.gs の LOG_DEF_。ハブ側は写し（AN_LOG_COL_ / AN_LOG_WIDTH_）を持つ
@@ -185,7 +185,7 @@ assert.equal(ov.n, 29, '両方の単元に記録がある児童だけ（k5 を�
 
 /* ---------- 児童の経路に分析が載らない ---------- */
 {
-  const code = read('apps/hub/Code.gs');
+  const code = read('apps/hub/gas/Code.gs');
   const boot = code.match(/function boot\(\)\{?[\s\S]*?\n\}/)[0];
   assert.ok(!/sheet/.test(boot), 'boot は記録シートの場所を児童へ渡さない');
   assert.ok(!/an[A-Z]\w*\(/.test(boot), 'boot から分析の関数を呼ばない');
